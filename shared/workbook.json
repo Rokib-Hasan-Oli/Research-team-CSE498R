@@ -1,0 +1,2600 @@
+{
+ "title": "Real-Time Bangla License Plate Recognition: who does what, every week",
+ "eyebrow": "CSE/EEE/ETE 498R · NSU ECE · Team leader's task plan",
+ "intro": "4 members, 7 weeks, 1.5–2.5 days of work per member per week. Pick your tab, open your week, and tick the steps as you finish them. Ticks are saved in your own browser only.",
+ "plate": [
+  "ঢাকা মেট্রো-গ",
+  "১২-৩৪৫৬"
+ ],
+ "members": [
+  {
+   "key": "m1",
+   "num": 1,
+   "role": "Data Lead",
+   "summary": "All datasets: collecting, merging, labeling, cleaning, splitting, synthetic plates, own photos and videos, dataset section of the report.",
+   "papers": "#23, #3, #13, #17, #19, #20 (optional #15)",
+   "time": "1.5–2.5 days per week (1 day ≈ 5–6 focused hours)",
+   "weeks": [
+    {
+     "id": "m1-w1",
+     "member": "m1",
+     "week": 1,
+     "phase": "Setup & literature",
+     "title": "Download every dataset and build the inventory",
+     "handoff": null,
+     "goal": "Have every usable Bangladeshi plate dataset downloaded in one shared place, and know exactly what each one contains.",
+     "timePlan": [
+      "Day 1: download all datasets to Google Drive and fill the inventory sheet.",
+      "Day 2: read 3 papers, write the notes, and plan your own photo collection."
+     ],
+     "steps": [
+      {
+       "id": "m1-w1-s1",
+       "html": "In the shared Drive (M4 creates it), make <code>498R/data/raw/&lt;dataset_name&gt;/</code>. Keep the original zips there and never edit them."
+      },
+      {
+       "id": "m1-w1-s2",
+       "html": "Download: Zenodo 2.5k, Mendeley DIU (2,947 images), BD-ALPDR (GitHub), Kaggle bus &amp; truck, Roboflow <em>kaiser-durden</em> (export as YOLOv8), the synthetic plates repo, and the Bangladeshi part of Foggy License Plates. All links are in the plan page, section 4."
+      },
+      {
+       "id": "m1-w1-s3",
+       "html": "Fill one inventory row per dataset: name, link, license, number of images, label type (none / plate boxes / text), label format (YOLO txt, VOC xml, COCO json), image sizes, vehicle types, conditions (day/night/rain)."
+      },
+      {
+       "id": "m1-w1-s4",
+       "html": "Open 20 random images from each dataset. Note problems: watermarks, crops instead of full photos, English plates, repeated photos of the same car."
+      },
+      {
+       "id": "m1-w1-s5",
+       "html": "Run the stats script below on every folder and paste the counts into the sheet."
+      },
+      {
+       "id": "m1-w1-s6",
+       "html": "Plan your own collection: places (NSU parking, Bashundhara roads, a parking gate), times (day, evening, night), phone settings (1080p or higher, no beauty filter, landscape), and who to ask for permission. Target: 200–300 photos and 8–10 short videos, spread over weeks 2–5."
+      }
+     ],
+     "code": [
+      {
+       "caption": "scripts/dataset_stats.py: count images and sizes in each dataset folder",
+       "code": "from pathlib import Path\nfrom PIL import Image\nfrom collections import Counter\nimport sys\n\nroot = Path(sys.argv[1])            # e.g. python dataset_stats.py \"data/raw/zenodo_2.5k\"\nexts = {\".jpg\", \".jpeg\", \".png\", \".bmp\"}\nimgs = [p for p in root.rglob(\"*\") if p.suffix.lower() in exts]\nlabels = list(root.rglob(\"*.txt\")) + list(root.rglob(\"*.xml\")) + list(root.rglob(\"*.json\"))\nsizes = Counter()\nfor p in imgs[:2000]:\n    w, h = Image.open(p).size\n    sizes[f\"{round(w, -2)}x{round(h, -2)}\"] += 1\nprint(f\"{root.name}: {len(imgs)} images, {len(labels)} label files\")\nprint(\"most common sizes:\", sizes.most_common(5))"
+      }
+     ],
+     "show": [
+      "The inventory table: every dataset with image count, label type and license",
+      "A 4×4 grid of sample images from different datasets",
+      "Your photo-collection plan (where, when, how many)",
+      "Your 3 rows in the literature table"
+     ],
+     "expected": [
+      "A few thousand public images in total. Only some will already have plate boxes, which is normal. Now you know how much labeling is needed.",
+      "Different label formats across datasets. Roboflow converts them in week 2."
+     ],
+     "faculty": [
+      "Which datasets exist, how many images, which already have labels, and their licenses",
+      "Plan for collecting your own NSU-area data",
+      "Main lesson from paper #23 (why the split matters)"
+     ],
+     "github": [
+      "Branch <code>m1-data</code>",
+      "<code>data/README.md</code>: dataset card with the inventory table and links (no images)",
+      "<code>scripts/dataset_stats.py</code>",
+      "<code>docs/lit/m1.md</code>: your paper notes"
+     ],
+     "papers": [
+      {
+       "num": "#23",
+       "title": "Do We Train on Test Data? Near-duplicates in LPR (2023)",
+       "where": "Papers/6_3 General LPR state of the art",
+       "what": "What counts as a near-duplicate? How much does accuracy drop when duplicates are removed from the test set? How did they find duplicates? This paper is the reason for our split rule in week 2. Read it carefully."
+      },
+      {
+       "num": "#3",
+       "title": "Cloud-Based Hybrid Model for BRTA plates, YOLO Tiny + Haar (ICCIT 2024)",
+       "where": "Papers/6_1 Bangla_Bangladeshi LPR (core)",
+       "what": "Their dataset: size, how collected, is it public, and where is the link? What conditions are covered? Can we add it to our inventory?"
+      },
+      {
+       "num": "#13",
+       "title": "Enhancing Bangladeshi LPR: YOLOv8 + Roboflow (IJRASET 2025)",
+       "where": "Download it yourself first (see _DOWNLOAD_MANUALLY.txt in the 6_1 or 6_3 folder)",
+       "what": "Their Roboflow workflow: preprocessing, augmentation settings and dataset size. Use it as a how-to guide only. It is a low-tier journal, so don't use it as a strong citation."
+      }
+     ],
+     "errors": [
+      {
+       "problem": "Zenodo or Mendeley download stops halfway, or the zip is corrupt",
+       "fix": "Download with a browser download manager, or <code>wget -c URL</code> to resume. Test the zip with <code>unzip -t file.zip</code> or 7-Zip's Test option."
+      },
+      {
+       "problem": "Kaggle API gives <code>403 Forbidden</code>",
+       "fix": "Sign in on the website and accept the dataset rules first. Put <code>kaggle.json</code> in <code>C:\\Users\\&lt;you&gt;\\.kaggle\\</code> (Windows) or <code>~/.kaggle/</code> (Colab)."
+      },
+      {
+       "problem": "Roboflow export asks for an API key",
+       "fix": "Choose <em>Download zip to computer</em> instead of the code snippet."
+      },
+      {
+       "problem": "File names with Bangla letters look garbled after unzipping on Windows",
+       "fix": "Unzip with 7-Zip. If names are still broken, rename files to ASCII with a small script, such as <code>img_00001.jpg</code>."
+      }
+     ],
+     "tips": [
+      "Treat raw data as read-only. Every processed version gets a number (v0, v1, v2…) and a line in the README.",
+      "Write the license next to every dataset now. Finding it again in week 6 is painful."
+     ],
+     "warnings": [
+      "Never commit images or zips to GitHub. The data stays in Drive.",
+      "BD-ALPDR is non-commercial (CC BY-NC-SA). That is fine for research, but you must cite it."
+     ]
+    },
+    {
+     "id": "m1-w2",
+     "member": "m1",
+     "week": 2,
+     "phase": "Dataset v1 & baselines",
+     "title": "Clean, de-duplicate and split: release dataset v1",
+     "handoff": "Give M2 and M3 <b>dataset v1</b> (zip + data.yaml in Drive) by <b>Saturday night</b>.",
+     "goal": "One clean plate-detection dataset in YOLO format, with no near-duplicates leaking between train, val and test.",
+     "timePlan": [
+      "Day 1: merge everything in Roboflow and label the images that have no boxes.",
+      "Day 2: de-duplicate, split by group, export v1 and write the dataset card.",
+      "Half day: take the first 100 photos of your own."
+     ],
+     "steps": [
+      {
+       "id": "m1-w2-s1",
+       "html": "Create a Roboflow project <em>bd-plate-detect</em> (Object Detection) with one class, <code>plate</code>. Upload the datasets that already have boxes. Use <em>Modify Classes</em> to rename variants like <code>license_plate</code>, <code>LP</code> and <code>number_plate</code> to <code>plate</code>."
+      },
+      {
+       "id": "m1-w2-s2",
+       "html": "Fix phone-photo rotation before uploading (EXIF snippet below)."
+      },
+      {
+       "id": "m1-w2-s3",
+       "html": "Label the images without boxes. Rule: one tight box around the whole plate (both lines) for every plate a person could read. Skip tiny unreadable plates, and do it the same way every time. Write this rule in <code>data/LABELING_GUIDE.md</code>."
+      },
+      {
+       "id": "m1-w2-s4",
+       "html": "Export the merged set in YOLOv8 format to your computer or Colab."
+      },
+      {
+       "id": "m1-w2-s5",
+       "html": "Run the de-duplication and group-split script below. Near-duplicate photos land in the same split."
+      },
+      {
+       "id": "m1-w2-s6",
+       "html": "Split 70 / 15 / 15. Write <code>data.yaml</code>, zip it as <code>bdplate_det_v1.zip</code> in Drive, and message M2 and M3."
+      },
+      {
+       "id": "m1-w2-s7",
+       "html": "Keep 5–10% background images (no plate) in train. They reduce false detections."
+      }
+     ],
+     "code": [
+      {
+       "caption": "scripts/fix_exif.py: rotate phone photos correctly",
+       "code": "from pathlib import Path\nfrom PIL import Image, ImageOps\nfor p in Path(\"own_photos\").glob(\"*.jpg\"):\n    ImageOps.exif_transpose(Image.open(p)).save(Path(\"own_photos_fixed\") / p.name, quality=95)"
+      },
+      {
+       "caption": "scripts/dedupe_split.py: group near-duplicates, then split by group (pip install imagehash scikit-learn)",
+       "code": "import shutil\nfrom pathlib import Path\nfrom PIL import Image\nimport imagehash\nfrom sklearn.model_selection import GroupShuffleSplit\n\nimgs = sorted(p for p in Path(\"merged/images\").iterdir() if p.suffix.lower() in {\".jpg\", \".jpeg\", \".png\"})\nhashes = [imagehash.phash(Image.open(p)) for p in imgs]\n\ngroup = list(range(len(imgs)))              # near-duplicates share a group id\nfor i in range(len(imgs)):                   # O(n^2): a few minutes for ~5k images\n    for j in range(i):\n        if hashes[i] - hashes[j] <= 6:       # Hamming distance; lower = stricter\n            group[i] = group[j]\n            break\nprint(\"images:\", len(imgs), \"unique groups:\", len(set(group)))\n\ngss = GroupShuffleSplit(n_splits=1, test_size=0.30, random_state=42)\ntrain_idx, rest_idx = next(gss.split(imgs, groups=group))\nrest_groups = [group[i] for i in rest_idx]\ngss2 = GroupShuffleSplit(n_splits=1, test_size=0.50, random_state=42)\nval_r, test_r = next(gss2.split(rest_idx, groups=rest_groups))\nsplits = {\"train\": train_idx, \"val\": [rest_idx[i] for i in val_r], \"test\": [rest_idx[i] for i in test_r]}\n\nfor name, idx in splits.items():\n    for k in (\"images\", \"labels\"):\n        Path(f\"v1/{name}/{k}\").mkdir(parents=True, exist_ok=True)\n    for i in idx:\n        p = imgs[i]\n        shutil.copy(p, f\"v1/{name}/images/{p.name}\")\n        lbl = Path(\"merged/labels\") / f\"{p.stem}.txt\"\n        if lbl.exists():                      # background images have no label file\n            shutil.copy(lbl, f\"v1/{name}/labels/{lbl.name}\")\n    print(name, len(idx))"
+      },
+      {
+       "caption": "data.yaml",
+       "code": "path: /content/drive/MyDrive/498R/data/bdplate_det_v1\ntrain: train/images\nval: val/images\ntest: test/images\nnames:\n  0: plate"
+      }
+     ],
+     "show": [
+      "Dataset v1 card: images per split, plates per split, background images",
+      "How many near-duplicates were found and grouped",
+      "A grid of 12 images with their boxes drawn (proves labels are correct)",
+      "Your own photos so far"
+     ],
+     "expected": [
+      "A noticeable share of the public images will be near-duplicates. That is exactly why the group split exists.",
+      "M2 can start training on Sunday."
+     ],
+     "faculty": [
+      "Dataset v1 numbers and the labeling rule",
+      "Why you split by group instead of randomly (cite #23)",
+      "Own-photo progress"
+     ],
+     "github": [
+      "<code>scripts/fix_exif.py</code>, <code>scripts/dedupe_split.py</code>",
+      "<code>data/data.yaml</code> (template), <code>data/LABELING_GUIDE.md</code>",
+      "<code>data/README.md</code>: add a v1 section with counts"
+     ],
+     "papers": [
+      {
+       "num": "#17",
+       "title": "Multinational LPR: synthetic + real data fusion (2026)",
+       "where": "Papers/6_3 General LPR state of the art",
+       "what": "How do they make synthetic plates? How much do they help, and what ratio of synthetic to real works? We generate synthetic plates in week 4."
+      },
+      {
+       "num": "#19",
+       "title": "LPLCv2: license plate legibility classification (2026)",
+       "where": "Papers/6_3 General LPR state of the art",
+       "what": "Their legibility levels. Idea: tag our test images by legibility so we can report accuracy per level."
+      }
+     ],
+     "errors": [
+      {
+       "problem": "Boxes are shifted or rotated on phone photos",
+       "fix": "EXIF orientation. Run <code>fix_exif.py</code> before uploading and labeling."
+      },
+      {
+       "problem": "Some images have no label after export",
+       "fix": "Images without plates are exported as background. Keep 5–10% of them. If an image <em>has</em> a plate but no label, it was missed in labeling, so fix it."
+      },
+      {
+       "problem": "Class names don't match after merging (plate vs license-plate)",
+       "fix": "Remap in Roboflow (<em>Modify Classes</em>) before exporting. data.yaml must have one class."
+      },
+      {
+       "problem": "Roboflow resize stretches the images",
+       "fix": "At export, choose no resize, or <em>Fit (black edges)</em>. YOLO resizes during training anyway."
+      },
+      {
+       "problem": "Label file name doesn't match the image name",
+       "fix": "YOLO silently treats the image as background. Check that every label stem matches an image stem."
+      }
+     ],
+     "tips": [
+      "Use Roboflow's keyboard shortcuts. Label in 45-minute sprints with breaks, because tired labeling makes bad labels.",
+      "Save the Roboflow export settings in the README so v1 can be rebuilt."
+     ],
+     "warnings": [
+      "Once M2 starts training, the <b>test split never changes</b>. If you must fix labels, fix them everywhere and tell the team.",
+      "Roboflow's free plan makes projects public. Don't upload your own photos with clear faces unless they're blurred. Label those in CVAT or Label Studio on your laptop instead."
+     ]
+    },
+    {
+     "id": "m1-w3",
+     "member": "m1",
+     "week": 3,
+     "phase": "Detector comparison & character data",
+     "title": "Character-level annotation (with M3)",
+     "handoff": "Give M3 the first <b>~400 labeled plate crops</b> by <b>Friday</b>, and the rest by Tuesday.",
+     "goal": "A dataset where every Bangla character (or district word) on a plate has its own box. The OCR model learns from this.",
+     "timePlan": [
+      "Day 1 (with M3): agree on the class list and labeling guide, crop plates, upload to Roboflow.",
+      "Day 2: label crops (M3 labels in parallel).",
+      "Half day: own photo session 2 (evening and night)."
+     ],
+     "steps": [
+      {
+       "id": "m1-w3-s1",
+       "html": "Agree on the classes with M3 in <code>data/char_classes.yaml</code>. Use ASCII names mapped to Bangla: digits <code>n0…n9</code> (০–৯), series letters (<code>l_ka</code> = ক, <code>l_kha</code> = খ, <code>l_ga</code> = গ …), whole district words (<code>d_dhaka</code> = ঢাকা …) and <code>metro</code> = মেট্রো. Add only the districts that appear in our data. Rare ones come later from synthetic plates."
+      },
+      {
+       "id": "m1-w3-s2",
+       "html": "Crop plates from dataset v1 with M3's <code>scripts/crop_plates.py</code>. A crop's file name, <code>&lt;image&gt;_&lt;k&gt;.jpg</code>, shows which image it came from."
+      },
+      {
+       "id": "m1-w3-s3",
+       "html": "Create Roboflow project <em>bd-plate-chars</em>. Upload the crops, <b>keeping the train / val / test split of the source image</b>."
+      },
+      {
+       "id": "m1-w3-s4",
+       "html": "Label: one box per digit, one per series letter, one box around the whole district word, and one around মেট্রো. Ignore the hyphen."
+      },
+      {
+       "id": "m1-w3-s5",
+       "html": "Review the first 20 crops M3 labels and agree on any differences straight away."
+      },
+      {
+       "id": "m1-w3-s6",
+       "html": "Make a class-frequency bar chart and list the classes with fewer than 10 examples."
+      }
+     ],
+     "code": [
+      {
+       "caption": "data/char_classes.yaml (example, extend it from your data)",
+       "code": "# id: ascii_name      # Bangla text\nnames:\n  0: n0        # ০\n  1: n1        # ১\n  2: n2        # ২\n  # ... n3–n9\n  10: l_ka     # ক\n  11: l_kha    # খ\n  12: l_ga     # গ\n  # ... more series letters seen in the data\n  30: metro    # মেট্রো\n  31: d_dhaka  # ঢাকা\n  32: d_chattogram  # চট্টগ্রাম\n  # ... districts seen in the data"
+      }
+     ],
+     "show": [
+      "The class list and labeling guide (with picture examples)",
+      "Number of crops labeled and the class-frequency chart",
+      "5 labeled crop examples"
+     ],
+     "expected": [
+      "Digits and Dhaka dominate, and many districts have only a few examples. That is why we generate synthetic plates in week 4."
+     ],
+     "faculty": [
+      "Why we treat OCR as character detection: plates use a closed vocabulary of districts, letters and digits (cite #2)",
+      "Labeling progress and class distribution"
+     ],
+     "github": [
+      "<code>data/char_classes.yaml</code>",
+      "<code>data/LABELING_GUIDE.md</code> (character section added)",
+      "<code>results/char_class_counts.png</code>"
+     ],
+     "papers": [
+      {
+       "num": "#20",
+       "title": "License plate super-resolution: dataset and benchmark (2025)",
+       "where": "Papers/6_3 General LPR state of the art",
+       "what": "How did they collect paired low- and high-resolution plates? When does super-resolution help recognition? This gives you ideas for tiny, far-away plates."
+      }
+     ],
+     "errors": [
+      {
+       "problem": "Bangla class names show as □□□ in YOLO plots or break on Windows",
+       "fix": "Use ASCII class names in YOLO and keep a separate ASCII→Bangla map, which M3 uses when decoding."
+      },
+      {
+       "problem": "Two people label differently (one box for ঢাকা মেট্রো vs two boxes)",
+       "fix": "The labeling guide must show a picture of each case. Review each other's first 20 crops."
+      },
+      {
+       "problem": "Crops are too small to read",
+       "fix": "Skip crops narrower than about 40 px. Note how many you skipped."
+      },
+      {
+       "problem": "Test crops come from train images",
+       "fix": "Leakage. Crops must inherit the split of their source image."
+      }
+     ],
+     "tips": [
+      "In Roboflow, after the first box, the class dropdown remembers the last class, so label all digits first, then letters.",
+      "District words take one box. Don't box every letter of ঢাকা."
+     ],
+     "warnings": [
+      "If you use model-assisted labeling, double-check the test crops by hand. Wrong test labels make every result wrong."
+     ]
+    },
+    {
+     "id": "m1-w4",
+     "member": "m1",
+     "week": 4,
+     "phase": "OCR model & pipeline v1",
+     "title": "Finish labels, quality check, synthetic plates, NSU test set",
+     "handoff": "Give M3 <b>character dataset v2 + synthetic plates</b> by <b>Friday</b>.",
+     "goal": "Character data that is complete, checked and balanced, plus a real-world test set from your own photos.",
+     "timePlan": [
+      "Day 1: finish labeling, then check 10% at random and fix errors.",
+      "Day 2: generate synthetic plates for the rare classes and label the NSU test set."
+     ],
+     "steps": [
+      {
+       "id": "m1-w4-s1",
+       "html": "Finish labeling the remaining crops."
+      },
+      {
+       "id": "m1-w4-s2",
+       "html": "Quality check: open 10% of crops at random. Count and fix wrong boxes and wrong classes, and note the number found."
+      },
+      {
+       "id": "m1-w4-s3",
+       "html": "Synthetic plates (on Colab): white plate, two lines, random district / letter / digits, written with a Bangla font. Each token's box comes from <code>textbbox</code>, giving YOLO labels for free. Make about 2,000, weighted toward rare districts."
+      },
+      {
+       "id": "m1-w4-s4",
+       "html": "Add blur, perspective tilt, noise and brightness changes to the synthetic plates so they look less perfect."
+      },
+      {
+       "id": "m1-w4-s5",
+       "html": "Synthetic images go into <b>train only</b>."
+      },
+      {
+       "id": "m1-w4-s6",
+       "html": "NSU test set: label your own photos with plate boxes and the full plate text (CSV: <code>file,text</code>)."
+      }
+     ],
+     "code": [
+      {
+       "caption": "scripts/synth_plates.py: core idea (run on Colab; Bangla needs the raqm layout engine)",
+       "code": "import random\nfrom PIL import Image, ImageDraw, ImageFont, features\nassert features.check(\"raqm\"), \"Bangla shaping missing: run on Colab, see errors table\"\n\nFONT = ImageFont.truetype(\"NotoSansBengali-SemiBold.ttf\", 54, layout_engine=ImageFont.Layout.RAQM)\nDIG = \"০১২৩৪৫৬৭৮৯\"\n\ndef make_plate(district, letter, cls):            # cls: dict Bangla token -> class id\n    img = Image.new(\"RGB\", (520, 210), \"white\")\n    d = ImageDraw.Draw(img)\n    num2, num4 = random.choices(DIG, k=2), random.choices(DIG, k=4)\n    rows = [(18, [district, \"মেট্রো\", \"-\", letter]), (110, num2 + [\"-\"] + num4)]\n    labels = []\n    for y, tokens in rows:\n        widths = [d.textbbox((0, 0), t, font=FONT)[2] + 10 for t in tokens]\n        x = (520 - sum(widths)) // 2\n        for t, w in zip(tokens, widths):\n            box = d.textbbox((x, y), t, font=FONT)\n            d.text((x, y), t, font=FONT, fill=\"black\")\n            if t != \"-\":\n                cx, cy = (box[0] + box[2]) / 2 / 520, (box[1] + box[3]) / 2 / 210\n                bw, bh = (box[2] - box[0]) / 520, (box[3] - box[1]) / 210\n                labels.append(f\"{cls[t]} {cx:.5f} {cy:.5f} {bw:.5f} {bh:.5f}\")\n            x += w\n    return img, labels"
+      }
+     ],
+     "show": [
+      "Quality-check report: crops checked, errors found and fixed",
+      "10 synthetic plate samples next to 10 real ones",
+      "Final dataset v2 card (real + synthetic counts per split)",
+      "NSU test set size"
+     ],
+     "expected": [
+      "Synthetic plates look cleaner than real ones. That is fine for teaching rare classes, but they must never be used for testing."
+     ],
+     "faculty": [
+      "Final character dataset numbers and quality-check result",
+      "Synthetic data idea and why it's needed for rare districts (cite #17)",
+      "NSU real-world test set"
+     ],
+     "github": [
+      "<code>scripts/synth_plates.py</code>",
+      "<code>results/label_qa.md</code>",
+      "<code>data/README.md</code>: v2 section"
+     ],
+     "papers": [
+      {
+       "num": "#15 (optional)",
+       "title": "Bangladeshi Native Vehicle Detection in the Wild (2024)",
+       "where": "Papers/6_2 Bangladesh traffic_vehicle detection",
+       "what": "How they built and described a Bangladeshi dataset. Copy their dataset-description style for our report."
+      }
+     ],
+     "errors": [
+      {
+       "problem": "Bangla looks broken: vowel signs like ি sit after the letter, conjuncts split apart",
+       "fix": "Pillow is drawing without the raqm engine. On Colab, run <code>!apt-get install -y libraqm0 libfribidi0</code>, restart the runtime, and check <code>features.check('raqm')</code> is True."
+      },
+      {
+       "problem": "Synthetic boxes are a bit taller than the letters",
+       "fix": "<code>textbbox</code> includes space for marks above and below. Small padding is fine. Keep it consistent."
+      },
+      {
+       "problem": "Model gets great on synthetic but not on real",
+       "fix": "Too much synthetic. Keep it to at most about 40–50% of train, and always judge on real val and test images."
+      }
+     ],
+     "tips": [
+      "Download Noto Sans Bengali from Google Fonts and use a file from its <code>static/</code> folder. Try 2–3 fonts so the model doesn't learn one font only."
+     ],
+     "warnings": [
+      "Never put synthetic images in val or test."
+     ]
+    },
+    {
+     "id": "m1-w5",
+     "member": "m1",
+     "week": 5,
+     "phase": "Real-time video & speed",
+     "title": "Video test set and evaluation protocol",
+     "handoff": "Give M4 the <b>video clips + ground truth</b> by <b>Saturday</b>, and give M3 hard crops (night, blur) by Friday.",
+     "goal": "Real videos with known answers, so the real-time system is measured with numbers instead of a feeling.",
+     "timePlan": [
+      "Day 1: record 8–10 clips and convert them to standard MP4.",
+      "Day 2: write the ground truth, agree on metrics with M4, cut hard crops for M3."
+     ],
+     "steps": [
+      {
+       "id": "m1-w5-s1",
+       "html": "Record 20–60 s clips: parking gate (slow cars), roadside (moving), evening/night, phone held by hand, laptop webcam, and a CCTV-like shot (phone fixed high up, 720p)."
+      },
+      {
+       "id": "m1-w5-s2",
+       "html": "Convert every clip to H.264 MP4 at 30 fps (ffmpeg below)."
+      },
+      {
+       "id": "m1-w5-s3",
+       "html": "Ground truth: for each clip, list every readable plate and the second it first appears, in <code>data/videos_gt.csv</code> (<code>clip,plate_text,first_seen_sec</code>)."
+      },
+      {
+       "id": "m1-w5-s4",
+       "html": "Agree the metrics with M4. <b>Plate recall</b> = % of ground-truth plates read correctly (after voting). <b>Precision</b> = % of reported plates that are correct. <b>FPS</b> = whole-pipeline speed."
+      },
+      {
+       "id": "m1-w5-s5",
+       "html": "Cut 50–100 hard plate crops (night, blur, angle) from the clips for M3's robustness test."
+      }
+     ],
+     "code": [
+      {
+       "caption": "Convert phone videos (HEVC/.mov) so OpenCV can read them",
+       "code": "ffmpeg -i IMG_1234.MOV -c:v libx264 -crf 20 -r 30 -an clip01_gate_day.mp4"
+      }
+     ],
+     "show": [
+      "Clip table: name, condition, device, length, number of plates",
+      "<code>videos_gt.csv</code> and the one-page protocol"
+     ],
+     "expected": [
+      "Night and moving clips are the hardest. That's useful, because limitations backed by evidence make a strong report."
+     ],
+     "faculty": [
+      "Video test set and how real-time accuracy will be measured"
+     ],
+     "github": [
+      "<code>data/videos_gt.csv</code>, <code>docs/video_eval_protocol.md</code>, <code>scripts/convert_videos.sh</code>",
+      "The videos themselves stay in Drive"
+     ],
+     "papers": [],
+     "errors": [
+      {
+       "problem": "OpenCV opens the video but reads 0 frames",
+       "fix": "The codec is HEVC/H.265. Convert to H.264 with the ffmpeg command."
+      },
+      {
+       "problem": "Video jumps or the timing is wrong",
+       "fix": "Phones record variable frame rate. The <code>-r 30</code> flag fixes it."
+      },
+      {
+       "problem": "Files are huge",
+       "fix": "1080p 30 fps is enough. Don't record 4K."
+      }
+     ],
+     "tips": [
+      "Hold the phone steady, landscape, at plate height. Write down place and time for each clip."
+     ],
+     "warnings": [
+      "Ask permission before filming at a gate. Avoid close-up faces, and never publish the raw videos."
+     ]
+    },
+    {
+     "id": "m1-w6",
+     "member": "m1",
+     "week": 6,
+     "phase": "Evaluation, app & report draft",
+     "title": "Dataset section, figures and the error gallery",
+     "handoff": null,
+     "goal": "The report's Dataset section is finished, with clean figures and tables.",
+     "timePlan": [
+      "Day 1: write the Dataset section and make the figures.",
+      "Day 2: build the error gallery with M2 and M3, and prepare the optional dataset release."
+     ],
+     "steps": [
+      {
+       "id": "m1-w6-s1",
+       "html": "Write the Dataset section: sources table (name, images, license, citation), merge and labeling rules, de-duplication numbers, group split, character classes, synthetic data, NSU test set, video set."
+      },
+      {
+       "id": "m1-w6-s2",
+       "html": "Figures: sample grid, class histogram, split table, one near-duplicate pair as an example."
+      },
+      {
+       "id": "m1-w6-s3",
+       "html": "Error gallery with M2 and M3: put failures in groups (night, blur, angle, dirty or bent plate, non-standard plate, occlusion)."
+      },
+      {
+       "id": "m1-w6-s4",
+       "html": "Optional: package the cleaned labels and your own blurred photos as a dataset release on Kaggle or Zenodo. It counts as a contribution."
+      }
+     ],
+     "code": [
+      {
+       "caption": "LaTeX: Bangla text in the report (set the Overleaf compiler to XeLaTeX)",
+       "code": "\\usepackage{fontspec}\n\\newfontfamily\\bn{Noto Sans Bengali}[Script=Bengali]\n% usage:  {\\bn ঢাকা মেট্রো-গ ১২-৩৪৫৬}"
+      }
+     ],
+     "show": [
+      "Draft Dataset section (PDF page) and all dataset figures",
+      "Error gallery grouped by type"
+     ],
+     "expected": [
+      "About 1–1.5 pages of the report, mostly tables and figures."
+     ],
+     "faculty": [
+      "Dataset section draft and the error categories"
+     ],
+     "github": [
+      "<code>report/sections/dataset.tex</code>",
+      "<code>results/figures/*.png</code>"
+     ],
+     "papers": [],
+     "errors": [
+      {
+       "problem": "Bangla text missing or broken in the LaTeX PDF",
+       "fix": "Use XeLaTeX with <code>fontspec</code> as shown. pdfLaTeX can't do Bangla."
+      },
+      {
+       "problem": "Overleaf can't find the font",
+       "fix": "Upload the Noto Sans Bengali .ttf to the project and load it by file name: <code>\\newfontfamily\\bn{NotoSansBengali-Regular.ttf}</code>."
+      }
+     ],
+     "tips": [
+      "Tables say more than paragraphs. One sources table and one split table cover most of the section."
+     ],
+     "warnings": [
+      "Cite every dataset you used, and respect each license (BD-ALPDR is non-commercial)."
+     ]
+    },
+    {
+     "id": "m1-w7",
+     "member": "m1",
+     "week": 7,
+     "phase": "Final report, demo & presentation",
+     "title": "Proofread, references, DR form, data slides",
+     "handoff": null,
+     "goal": "The report is correct, consistently referenced and ready to submit.",
+     "timePlan": [
+      "Day 1: references, number check, proofreading.",
+      "Half day: your slides and rehearsal."
+     ],
+     "steps": [
+      {
+       "id": "m1-w7-s1",
+       "html": "Collect all references in Zotero and export BibTeX. Check that every cited paper is in the list and every list item is cited."
+      },
+      {
+       "id": "m1-w7-s2",
+       "html": "Number check: every number in the abstract, results, slides and README must be identical."
+      },
+      {
+       "id": "m1-w7-s3",
+       "html": "Ask your supervisor whether a similarity (Turnitin) check is needed, and how."
+      },
+      {
+       "id": "m1-w7-s4",
+       "html": "Attach a copy of the signed DR form to the final report (the form says so)."
+      },
+      {
+       "id": "m1-w7-s5",
+       "html": "Make 2–3 slides on the dataset and rehearse twice with the team."
+      }
+     ],
+     "code": [],
+     "show": [
+      "Final report PDF and your slides"
+     ],
+     "expected": [
+      "A clean, consistent final report."
+     ],
+     "faculty": [
+      "Final presentation: dataset part"
+     ],
+     "github": [
+      "<code>report/final.pdf</code>, final <code>data/README.md</code>"
+     ],
+     "papers": [],
+     "errors": [
+      {
+       "problem": "BibTeX shows ? instead of citation numbers",
+       "fix": "Compile twice (LaTeX → BibTeX → LaTeX → LaTeX). Overleaf does this automatically with Recompile."
+      }
+     ],
+     "tips": [
+      "Read the report aloud once. You will catch most errors that way."
+     ],
+     "warnings": [
+      "Don't change any result in the last two days without telling the whole team."
+     ]
+    }
+   ]
+  },
+  {
+   "key": "m2",
+   "num": 2,
+   "role": "Detection Lead",
+   "summary": "The plate detector: training, comparing YOLO models, metrics, error analysis, speed optimisation, detection section of the report.",
+   "papers": "#5, #16, #29, #26, #14, #30 (optional #27, #28)",
+   "time": "1.5–2.5 days per week (1 day ≈ 5–6 focused hours)",
+   "weeks": [
+    {
+     "id": "m2-w1",
+     "member": "m2",
+     "week": 1,
+     "phase": "Setup & literature",
+     "title": "GPU setup and YOLO smoke test",
+     "handoff": null,
+     "goal": "A working training setup, proven by training a small YOLO model end to end.",
+     "timePlan": [
+      "Day 1: set up Colab and Drive, run pretrained YOLO, train a smoke test.",
+      "Day 2: read 3 papers and write a one-page metrics explainer."
+     ],
+     "steps": [
+      {
+       "id": "m2-w1-s1",
+       "html": "In Colab: <em>Runtime → Change runtime type → T4 GPU</em>. Mount Drive and use the shared <code>498R</code> folder."
+      },
+      {
+       "id": "m2-w1-s2",
+       "html": "<code>pip install ultralytics</code>, then write the installed version into <code>requirements.txt</code> (for example <code>ultralytics==8.3.x</code>)."
+      },
+      {
+       "id": "m2-w1-s3",
+       "html": "Run pretrained <code>yolov8n.pt</code> on 5 street photos and learn the <code>results</code> object (boxes, conf, cls)."
+      },
+      {
+       "id": "m2-w1-s4",
+       "html": "Smoke test: download the small Roboflow Bangladeshi plate set (YOLOv8 export) and train <code>yolov8n</code> for 20 epochs."
+      },
+      {
+       "id": "m2-w1-s5",
+       "html": "Look at <code>results.png</code>, <code>val_batch0_pred.jpg</code> and the PR curve, and understand each one."
+      },
+      {
+       "id": "m2-w1-s6",
+       "html": "Write <code>docs/metrics.md</code>: IoU, precision, recall, mAP@50 and mAP@50-95 in simple words with one example."
+      },
+      {
+       "id": "m2-w1-s7",
+       "html": "Give the smoke-test weights to M4 (Drive) for the video skeleton."
+      }
+     ],
+     "code": [
+      {
+       "caption": "Colab: mount Drive, train, validate",
+       "code": "from google.colab import drive\ndrive.mount(\"/content/drive\")\n!pip install -q ultralytics\nfrom ultralytics import YOLO\n\nRUNS = \"/content/drive/MyDrive/498R/runs\"\nmodel = YOLO(\"yolov8n.pt\")\nmodel.train(data=\"/content/smoke/data.yaml\", epochs=20, imgsz=640, batch=16,\n            seed=0, project=RUNS, name=\"smoke_v8n\")\nm = model.val()\nprint(\"mAP50:\", m.box.map50, \"mAP50-95:\", m.box.map)"
+      }
+     ],
+     "show": [
+      "The smoke-test results (results.png and predictions)",
+      "The metrics explainer (one page)",
+      "Your 3 literature-table rows"
+     ],
+     "expected": [
+      "The smoke-test score itself doesn't matter. The goal is a pipeline that works from start to end."
+     ],
+     "faculty": [
+      "Training environment works, with the smoke-test result",
+      "The metrics we will report and what they mean"
+     ],
+     "github": [
+      "Branch <code>m2-detect</code>",
+      "<code>notebooks/02_det_smoketest.ipynb</code> (outputs stripped)",
+      "<code>requirements.txt</code> (shared with M4), <code>docs/metrics.md</code>, <code>docs/lit/m2.md</code>"
+     ],
+     "papers": [
+      {
+       "num": "#5",
+       "title": "YOLOv8 for Bangla License Plate Recognition (IEEE 2024)",
+       "where": "Download it yourself first (see _DOWNLOAD_MANUALLY.txt in the 6_1 or 6_3 folder)",
+       "what": "Dataset size, training settings (epochs, image size), mAP and FPS, and the hardware used. Their numbers are our first target to beat or match."
+      },
+      {
+       "num": "#16",
+       "title": "YOLO architectures for vehicle detection in Bangladesh (2022)",
+       "where": "Papers/6_2 Bangladesh traffic_vehicle detection",
+       "what": "Which YOLO versions they compared and how they presented the comparison table. Copy that reporting style."
+      },
+      {
+       "num": "#29",
+       "title": "YOLOv11: overview of key architectural enhancements (2024)",
+       "where": "Papers/6_4 Model backbones_OCR methods",
+       "what": "What changed from YOLOv8 to YOLO11, and the model sizes n/s/m/l/x. You will write this in the Methodology section."
+      }
+     ],
+     "errors": [
+      {
+       "problem": "<code>torch.cuda.is_available()</code> is False",
+       "fix": "The runtime is CPU. Switch to a T4 GPU and run all cells again."
+      },
+      {
+       "problem": "<code>Dataset images not found</code>",
+       "fix": "Roboflow's data.yaml uses relative paths like <code>../train/images</code>. Set <code>path:</code> to the absolute folder."
+      },
+      {
+       "problem": "Colab disconnects and the run is lost",
+       "fix": "Always save to Drive with <code>project=RUNS</code>. Resume with <code>YOLO(RUNS + '/smoke_v8n/weights/last.pt').train(resume=True)</code>."
+      },
+      {
+       "problem": "<code>ModuleNotFoundError: ultralytics</code> after a restart",
+       "fix": "Colab resets packages every session. Put the pip install in the first cell."
+      },
+      {
+       "problem": "Shared Drive folder not visible in Colab",
+       "fix": "In Drive, right-click the shared folder and choose <em>Add shortcut to Drive</em> → My Drive."
+      }
+     ],
+     "tips": [
+      "Kaggle Notebooks give a free GPU for about 30 hours a week. Use them as a second GPU when Colab is busy.",
+      "Run <code>!nvidia-smi</code> at the start to see which GPU you got."
+     ],
+     "warnings": [
+      "Never commit <code>.pt</code> weights to GitHub. They go to Drive, or later to GitHub Releases."
+     ]
+    },
+    {
+     "id": "m2-w2",
+     "member": "m2",
+     "week": 2,
+     "phase": "Dataset v1 & baselines",
+     "title": "Baseline YOLOv8n on dataset v1",
+     "handoff": "Needs dataset v1 from M1 (Saturday). Give M4 <b>baseline weights</b> by <b>Monday</b>.",
+     "goal": "The first real detection numbers on our own clean dataset.",
+     "timePlan": [
+      "Wed–Fri (≈1 day): read 2 papers, and prepare the training, evaluation and FPS notebook on the smoke data.",
+      "Sat–Mon (≈1 day): train on v1 overnight, evaluate, study the failures."
+     ],
+     "steps": [
+      {
+       "id": "m2-w2-s1",
+       "html": "Prepare one notebook that trains, validates on val, tests on test, and measures FPS."
+      },
+      {
+       "id": "m2-w2-s2",
+       "html": "When v1 arrives, train <code>yolov8n</code> for 100 epochs, imgsz 640, batch 16, seed 0, patience 30."
+      },
+      {
+       "id": "m2-w2-s3",
+       "html": "Evaluate on <b>val</b> to make decisions. Run <b>test</b> once for the reported number."
+      },
+      {
+       "id": "m2-w2-s4",
+       "html": "Measure FPS at batch 1 on GPU and on CPU (snippet below)."
+      },
+      {
+       "id": "m2-w2-s5",
+       "html": "Look at the confusion matrix and 20 wrong predictions. Write down what type of mistakes you see."
+      },
+      {
+       "id": "m2-w2-s6",
+       "html": "Start <code>results/experiments.csv</code>: run name, model, epochs, imgsz, mAP50, mAP50-95, P, R, FPS, notes."
+      }
+     ],
+     "code": [
+      {
+       "caption": "Evaluate on test and measure FPS",
+       "code": "from ultralytics import YOLO\nimport time, glob\n\nbest = YOLO(f\"{RUNS}/det_v8n_base/weights/best.pt\")\nt = best.val(data=DATA, split=\"test\")\nprint(\"TEST mAP50 %.3f  mAP50-95 %.3f  P %.3f  R %.3f\" % (t.box.map50, t.box.map, t.box.mp, t.box.mr))\n\nimgs = sorted(glob.glob(DATA_DIR + \"/test/images/*\"))[:100]\nbest.predict(imgs[0], verbose=False)                      # warm-up\nt0 = time.perf_counter()\nfor p in imgs:\n    best.predict(p, imgsz=640, verbose=False)\nprint(\"FPS (batch 1):\", len(imgs) / (time.perf_counter() - t0))"
+      }
+     ],
+     "show": [
+      "Baseline table: P, R, mAP50, mAP50-95, FPS (GPU and CPU)",
+      "results.png and 8 predictions (good and bad)",
+      "Your first notes on failure types"
+     ],
+     "expected": [
+      "Detecting one class (plate) is usually easy. A first mAP@50 in the high 80s or 90s is common. If it's far lower, check the labels before blaming the model."
+     ],
+     "faculty": [
+      "First detection numbers on our clean dataset",
+      "The main types of failure seen"
+     ],
+     "github": [
+      "<code>notebooks/02_det_baseline.ipynb</code>",
+      "<code>results/experiments.csv</code>",
+      "<code>configs/det_v8n_base.yaml</code> (copy of the run's args.yaml)"
+     ],
+     "papers": [
+      {
+       "num": "#26",
+       "title": "YOLOv12: attention-centric real-time detectors (2025)",
+       "where": "Papers/6_4 Model backbones_OCR methods",
+       "what": "What area attention is and how it differs from YOLO11, with its speed and accuracy table. Note any special requirements (FlashAttention)."
+      },
+      {
+       "num": "#14",
+       "title": "Fine-tuning YOLOv9 for vehicle detection in Dhaka (2024)",
+       "where": "Papers/6_2 Bangladesh traffic_vehicle detection",
+       "what": "Dhaka traffic challenges (crowding, rickshaws, CNGs), their hyperparameters and how they handled them."
+      }
+     ],
+     "errors": [
+      {
+       "problem": "<code>CUDA out of memory</code>",
+       "fix": "Lower to <code>batch=8</code> or <code>imgsz=512</code>."
+      },
+      {
+       "problem": "mAP is about 0",
+       "fix": "Labels are wrong: class id isn't 0, the labels folder is named wrongly, or there are empty label files. Open 5 label files and check."
+      },
+      {
+       "problem": "Training is very slow",
+       "fix": "Add <code>cache=True</code> (RAM cache) and keep the dataset on the Colab disk (<code>/content</code>), not on Drive."
+      },
+      {
+       "problem": "Train loss goes down but val mAP goes down too",
+       "fix": "Overfitting. Early stopping (<code>patience</code>), more augmentation, or fewer epochs."
+      },
+      {
+       "problem": "<code>Corrupt JPEG</code> warnings",
+       "fix": "Ultralytics skips or fixes them. List the files and tell M1."
+      }
+     ],
+     "tips": [
+      "Change one thing per experiment, and name runs clearly: <code>det_v8n_e100_img640</code>.",
+      "Each run folder has <code>args.yaml</code> with every setting. Keep it, because it's your experiment record."
+     ],
+     "warnings": [
+      "Choose settings using <b>val</b>. Test is only for final numbers. Tuning on test is cheating, even by accident."
+     ]
+    },
+    {
+     "id": "m2-w3",
+     "member": "m2",
+     "week": 3,
+     "phase": "Detector comparison & character data",
+     "title": "Compare 5 detectors fairly",
+     "handoff": null,
+     "goal": "A fair comparison table that shows which detector is the best choice for real-time use.",
+     "timePlan": [
+      "Day 1: start the runs (Colab + Kaggle in parallel, overnight), read paper #30.",
+      "Day 2: collect metrics, measure FPS on the same hardware, make the table and chart.",
+      "Half day: tune augmentation on the best model."
+     ],
+     "steps": [
+      {
+       "id": "m2-w3-s1",
+       "html": "Models: <code>yolov8n</code>, <code>yolov8s</code>, <code>yolo11n</code>, <code>yolo11s</code>, <code>yolo12n</code>. Optional: <code>rtdetr-l</code>."
+      },
+      {
+       "id": "m2-w3-s2",
+       "html": "Same data, epochs, imgsz, seed and batch for all, so the comparison is fair."
+      },
+      {
+       "id": "m2-w3-s3",
+       "html": "Collect for each: params (M), GFLOPs, mAP50, mAP50-95, P, R, FPS on T4 (batch 1), FPS on CPU, training time."
+      },
+      {
+       "id": "m2-w3-s4",
+       "html": "Make a speed-vs-accuracy scatter chart (x = FPS, y = mAP50-95)."
+      },
+      {
+       "id": "m2-w3-s5",
+       "html": "On the best model, try augmentation tweaks one at a time: <code>degrees=5</code>, <code>perspective=0.0005</code>, <code>hsv_v=0.5</code>, <code>scale=0.6</code>."
+      }
+     ],
+     "code": [
+      {
+       "caption": "Compare models in one loop",
+       "code": "from ultralytics import YOLO\nrows = []\nfor w in [\"yolov8n.pt\", \"yolov8s.pt\", \"yolo11n.pt\", \"yolo11s.pt\", \"yolo12n.pt\"]:\n    model = YOLO(w)\n    model.train(data=DATA, epochs=100, imgsz=640, batch=16, seed=0, patience=30,\n                project=RUNS, name=f\"cmp_{w[:-3]}\")\n    r = model.val(data=DATA, split=\"val\")        # model now holds best.pt\n    rows.append((w, r.box.map50, r.box.map, r.box.mp, r.box.mr))\nfor row in rows:\n    print(row)"
+      }
+     ],
+     "show": [
+      "Comparison table (all models, all columns)",
+      "Speed-vs-accuracy chart",
+      "Which model you chose and why (one sentence)"
+     ],
+     "expected": [
+      "<em>n</em> and <em>s</em> sizes are usually close in mAP for one-class plates, and <em>n</em> is much faster. The choice will probably be an <em>n</em> or <em>s</em> model.",
+      "The detection target of ≥95% mAP@50 should be reached or close."
+     ],
+     "faculty": [
+      "Comparison table + chart, and the chosen model with the reason"
+     ],
+     "github": [
+      "<code>notebooks/02_det_compare.ipynb</code>",
+      "<code>results/det_comparison.csv</code>, <code>results/figures/speed_vs_map.png</code>"
+     ],
+     "papers": [
+      {
+       "num": "#30",
+       "title": "RT-DETR: DETRs beat YOLOs on real-time detection (CVPR 2024)",
+       "where": "Papers/6_4 Model backbones_OCR methods",
+       "what": "How a transformer detector works without NMS, when it beats YOLO, and what it costs in GPU memory and speed."
+      }
+     ],
+     "errors": [
+      {
+       "problem": "<code>yolo12n.pt</code> not found or unknown model",
+       "fix": "Upgrade Ultralytics (<code>pip install -U ultralytics</code>), then record the new version in requirements.txt."
+      },
+      {
+       "problem": "RT-DETR runs out of memory",
+       "fix": "Use <code>batch=4</code>, or skip it. It's optional."
+      },
+      {
+       "problem": "One run stopped early because of a Colab timeout",
+       "fix": "Resume from <code>last.pt</code> with <code>resume=True</code>. Don't restart with different settings."
+      },
+      {
+       "problem": "FPS numbers jump around",
+       "fix": "Warm up first, use batch 1 and the same imgsz, close other programs, average 100 images."
+      }
+     ],
+     "tips": [
+      "Split runs between Colab and Kaggle and run them overnight. 5 runs at about 2–3 hours each don't fit in one session.",
+      "If time is short, use 60 epochs for every model. The same budget for all is what makes it fair."
+     ],
+     "warnings": [
+      "Never compare FPS measured on different machines in the same column."
+     ]
+    },
+    {
+     "id": "m2-w4",
+     "member": "m2",
+     "week": 4,
+     "phase": "OCR model & pipeline v1",
+     "title": "Final detector, error analysis, ONNX export",
+     "handoff": "Give M4 <b>final best.pt + best.onnx</b> by <b>Friday</b>.",
+     "goal": "The final detector, its honest numbers on real NSU photos, and an exported model for the pipeline.",
+     "timePlan": [
+      "Day 1: train the chosen model longer (150–200 epochs). Try imgsz 800 for small, far-away plates.",
+      "Day 2: test on test + NSU test, group the errors, export."
+     ],
+     "steps": [
+      {
+       "id": "m2-w4-s1",
+       "html": "Train the final model with the best augmentation from week 3."
+      },
+      {
+       "id": "m2-w4-s2",
+       "html": "Evaluate on the test split <b>and</b> M1's NSU real-world test set. A gap between them is a result to report."
+      },
+      {
+       "id": "m2-w4-s3",
+       "html": "Error analysis: go through every miss and every false box. Tag each one: small or far, night, motion blur, angle over 30°, occlusion, non-standard plate, false box on a signboard."
+      },
+      {
+       "id": "m2-w4-s4",
+       "html": "Export: <code>model.export(format='onnx', simplify=True)</code>. Check the ONNX model gives the same boxes as PyTorch on 5 images."
+      },
+      {
+       "id": "m2-w4-s5",
+       "html": "Optional reading: #27 (YOLOv10), #28 (YOLOv9)."
+      }
+     ],
+     "code": [
+      {
+       "caption": "Export and check",
+       "code": "best = YOLO(f\"{RUNS}/det_final/weights/best.pt\")\nbest.export(format=\"onnx\", simplify=True)                   # -> best.onnx\nonnx = YOLO(f\"{RUNS}/det_final/weights/best.onnx\")\nfor p in imgs[:5]:\n    a = best.predict(p, verbose=False)[0].boxes.xyxy\n    b = onnx.predict(p, verbose=False)[0].boxes.xyxy\n    print(p, a.shape, b.shape)"
+      }
+     ],
+     "show": [
+      "Final detector table: test vs NSU test",
+      "Error-type bar chart with 2 examples of each"
+     ],
+     "expected": [
+      "NSU-test results are usually lower than the public test split, because of the domain gap. Explaining that gap is good research."
+     ],
+     "faculty": [
+      "Final detection numbers vs the ≥95% mAP@50 target",
+      "Error types and the plan for the worst one"
+     ],
+     "github": [
+      "GitHub Release <code>det-v1</code> with <code>best.pt</code> and <code>best.onnx</code> as assets (not in the repo files)",
+      "<code>results/det_final.csv</code>, <code>results/det_errors.csv</code>"
+     ],
+     "papers": [
+      {
+       "num": "#27 / #28 (optional)",
+       "title": "YOLOv10 (2024) / YOLOv9 (2024)",
+       "where": "Papers/6_4 Model backbones_OCR methods",
+       "what": "Only the main idea (NMS-free training for v10, PGI for v9). One sentence each for Related Work."
+      }
+     ],
+     "errors": [
+      {
+       "problem": "Many false boxes on shop signboards with Bangla text",
+       "fix": "Ask M1 for 50–100 signboard images with no plates (background) and add them to train."
+      },
+      {
+       "problem": "Big drop on NSU photos",
+       "fix": "Ask M1 to put some of your own photos (from different sessions than the test ones) into train."
+      },
+      {
+       "problem": "ONNX export fails",
+       "fix": "<code>pip install onnx onnxslim onnxruntime</code>, then try <code>opset=12</code>."
+      }
+     ],
+     "tips": [
+      "Use a spreadsheet for error tagging: file, error type, note. Charts come straight from it."
+     ],
+     "warnings": [
+      "Don't retrain after looking at test errors and then report test again as if nothing happened. If you change something, say so in the report."
+     ]
+    },
+    {
+     "id": "m2-w5",
+     "member": "m2",
+     "week": 5,
+     "phase": "Real-time video & speed",
+     "title": "Speed: ONNX, OpenVINO, TensorRT benchmark",
+     "handoff": null,
+     "goal": "Prove the ≥10 FPS target and find the fastest setup for the demo laptop.",
+     "timePlan": [
+      "Day 1: export formats and run the benchmark on Colab GPU and the laptop CPU.",
+      "Day 2: try smaller imgsz values, make the table, help M4 plug in the fastest format."
+     ],
+     "steps": [
+      {
+       "id": "m2-w5-s1",
+       "html": "Formats: PyTorch, ONNX, OpenVINO (Intel CPU), TensorRT FP16 (NVIDIA GPU)."
+      },
+      {
+       "id": "m2-w5-s2",
+       "html": "Image sizes: 640, 480, 416. Record FPS <b>and</b> mAP for each, because faster but useless isn't a win."
+      },
+      {
+       "id": "m2-w5-s3",
+       "html": "Run on the actual demo laptop, not only Colab."
+      },
+      {
+       "id": "m2-w5-s4",
+       "html": "Recommend one setup for the demo and tell M4."
+      }
+     ],
+     "code": [
+      {
+       "caption": "Ultralytics benchmark helper",
+       "code": "from ultralytics.utils.benchmarks import benchmark\nbenchmark(model=BEST, data=DATA, imgsz=640, half=False, device=\"cpu\")   # laptop CPU\nbenchmark(model=BEST, data=DATA, imgsz=640, half=True,  device=0)       # Colab GPU\n\n# single export examples\nYOLO(BEST).export(format=\"openvino\")            # -> best_openvino_model/\nYOLO(BEST).export(format=\"engine\", half=True)   # TensorRT, build on the GPU you will use"
+      }
+     ],
+     "show": [
+      "Speed table: format × device × imgsz → FPS and mAP",
+      "Recommended demo setup"
+     ],
+     "expected": [
+      "OpenVINO usually gives a big speed-up on Intel laptop CPUs, and TensorRT FP16 on NVIDIA GPUs."
+     ],
+     "faculty": [
+      "FPS achieved on each device, and whether the ≥10 FPS target is met"
+     ],
+     "github": [
+      "<code>scripts/export_models.py</code>, <code>results/speed_benchmark.csv</code>"
+     ],
+     "papers": [],
+     "errors": [
+      {
+       "problem": "TensorRT engine built on Colab won't run on the laptop",
+       "fix": "Engines are tied to the GPU they were built on. Build on the demo machine."
+      },
+      {
+       "problem": "First OpenVINO frames are very slow",
+       "fix": "Model compilation happens on the first run. Warm up before measuring."
+      },
+      {
+       "problem": "INT8 (optional) loses accuracy",
+       "fix": "Check mAP after INT8. If the drop is above about 1–2 points, stay with FP16 or FP32."
+      }
+     ],
+     "tips": [
+      "Write the full hardware spec next to every number (CPU model, RAM, GPU)."
+     ],
+     "warnings": [
+      "Detector FPS isn't pipeline FPS. M4 measures the whole pipeline, and the report shows both."
+     ]
+    },
+    {
+     "id": "m2-w6",
+     "member": "m2",
+     "week": 6,
+     "phase": "Evaluation, app & report draft",
+     "title": "Detection ablations and report section",
+     "handoff": null,
+     "goal": "Show which design choices actually matter, and write the Detection part of the report.",
+     "timePlan": [
+      "Day 1: run the ablations (they can run overnight).",
+      "Day 2: optional heatmaps, then write the section."
+     ],
+     "steps": [
+      {
+       "id": "m2-w6-s1",
+       "html": "Ablations on val: imgsz 480 / 640 / 800, model n vs s, default vs tuned augmentation, with vs without background images."
+      },
+      {
+       "id": "m2-w6-s2",
+       "html": "Optional: EigenCAM heatmaps showing where the detector looks (pytorch-grad-cam)."
+      },
+      {
+       "id": "m2-w6-s3",
+       "html": "Write: model choice, training settings table, comparison table, PR curve, ablation table, error analysis."
+      }
+     ],
+     "code": [],
+     "show": [
+      "Ablation table and draft Detection section"
+     ],
+     "expected": [
+      "1.5–2 pages with 2–3 tables and 2 figures."
+     ],
+     "faculty": [
+      "What mattered most for detection (from the ablations)"
+     ],
+     "github": [
+      "<code>report/sections/detection.tex</code>, <code>results/ablation_det.csv</code>"
+     ],
+     "papers": [],
+     "errors": [
+      {
+       "problem": "Grad-CAM is hard to apply to YOLO",
+       "fix": "Use EigenCAM, which needs no gradients. It's optional, so skip it if it takes more than 2 hours."
+      }
+     ],
+     "tips": [
+      "Take every number in the report from the CSV files, never from memory."
+     ],
+     "warnings": [
+      "Report ablations on val, and the final model once on test."
+     ]
+    },
+    {
+     "id": "m2-w7",
+     "member": "m2",
+     "week": 7,
+     "phase": "Final report, demo & presentation",
+     "title": "Slides, backup demo video, clean code",
+     "handoff": null,
+     "goal": "Detection part ready to present, and a backup video that saves the demo if anything fails.",
+     "timePlan": [
+      "Day 1: slides, record the backup demo video with M4.",
+      "Half day: clean code, README section, rehearsal."
+     ],
+     "steps": [
+      {
+       "id": "m2-w7-s1",
+       "html": "2–3 slides: detector choice, comparison chart, final numbers."
+      },
+      {
+       "id": "m2-w7-s2",
+       "html": "Record a 2-minute screen video of the live system with OBS Studio (webcam + phone video + Gradio app)."
+      },
+      {
+       "id": "m2-w7-s3",
+       "html": "Clean the detection code (docstrings, no hard-coded personal paths), and add a README section, <em>Train the detector</em>."
+      },
+      {
+       "id": "m2-w7-s4",
+       "html": "Rehearse twice. Time your part."
+      }
+     ],
+     "code": [],
+     "show": [
+      "Final slides and the backup video"
+     ],
+     "expected": [
+      "A demo that works even if the webcam or internet fails on the day."
+     ],
+     "faculty": [
+      "Final presentation: detection part"
+     ],
+     "github": [
+      "Clean <code>src/</code> detection code, README section"
+     ],
+     "papers": [],
+     "errors": [
+      {
+       "problem": "OBS records a black screen",
+       "fix": "Use <em>Window Capture</em> instead of Display Capture, or set OBS to run on the integrated GPU (Windows graphics settings)."
+      }
+     ],
+     "tips": [
+      "Keep the backup video on the laptop itself and on a USB stick."
+     ],
+     "warnings": [
+      "No last-minute retraining."
+     ]
+    }
+   ]
+  },
+  {
+   "key": "m3",
+   "num": 3,
+   "role": "OCR Lead",
+   "summary": "Reading the plate: EasyOCR baseline, character-level YOLO, decoding the two lines, post-processing, OCR metrics, OCR section of the report.",
+   "papers": "#2, #6, #10, #8, #4, #1 (optional #31, #32)",
+   "time": "1.5–2.5 days per week (1 day ≈ 5–6 focused hours)",
+   "weeks": [
+    {
+     "id": "m3-w1",
+     "member": "m3",
+     "week": 1,
+     "phase": "Setup & literature",
+     "title": "Plate format, vocabulary, first EasyOCR try",
+     "handoff": null,
+     "goal": "Understand exactly what a Bangladeshi plate says, and see how a general OCR performs on it.",
+     "timePlan": [
+      "Day 1: study the plate format, build the vocabulary file, set up Bangla typing.",
+      "Day 2: try EasyOCR on 20 crops, read 3 papers."
+     ],
+     "steps": [
+      {
+       "id": "m3-w1-s1",
+       "html": "Read the Wikipedia page on Bangladeshi plates. Line 1: city or district name (plus মেট্রো for metro areas), a hyphen and a class letter. Line 2: two digits, a hyphen and four digits. Example: <span>ঢাকা মেট্রো-গ ১২-৩৪৫৬</span>."
+      },
+      {
+       "id": "m3-w1-s2",
+       "html": "Create <code>src/vocab.py</code>: Bangla digits, the district names in Bangla, metro names, and the series letters you see in the data. Keep it as Python lists."
+      },
+      {
+       "id": "m3-w1-s3",
+       "html": "Set up Bangla typing: Avro Keyboard or Windows' Bangla keyboard. You'll type plate text next week."
+      },
+      {
+       "id": "m3-w1-s4",
+       "html": "Crop 20 plates by hand from public images and run EasyOCR. Write truth vs output in a table."
+      },
+      {
+       "id": "m3-w1-s5",
+       "html": "Write <code>docs/ocr_metrics.md</code>: CER, character accuracy (= 1 − CER), full-plate accuracy (exact match)."
+      }
+     ],
+     "code": [
+      {
+       "caption": "EasyOCR first try",
+       "code": "!pip install -q easyocr\nimport easyocr, unicodedata\nreader = easyocr.Reader([\"bn\", \"en\"], gpu=True,\n                        model_storage_directory=\"/content/drive/MyDrive/498R/easyocr_models\")\nfor box, text, conf in reader.readtext(\"plate_01.jpg\"):\n    print(unicodedata.normalize(\"NFC\", text), round(conf, 2))"
+      },
+      {
+       "caption": "src/vocab.py (start)",
+       "code": "BN_DIGITS = \"০১২৩৪৫৬৭৮৯\"\nEN2BN = str.maketrans(\"0123456789\", BN_DIGITS)\nDISTRICTS = [\"ঢাকা\", \"চট্টগ্রাম\", \"খুলনা\", \"রাজশাহী\", \"সিলেট\", \"বরিশাল\", \"রংপুর\", \"ময়মনসিংহ\",\n             \"গাজীপুর\", \"নারায়ণগঞ্জ\"]  # complete all 64 from an official list\nMETRO = \"মেট্রো\""
+      }
+     ],
+     "show": [
+      "Plate-format explanation (one slide)",
+      "EasyOCR table: 10 crops, truth vs output",
+      "Metric definitions"
+     ],
+     "expected": [
+      "EasyOCR often gets district names wrong and mixes up the two lines. That is the motivation for our character-level method."
+     ],
+     "faculty": [
+      "Plate format, and why a general OCR struggles with it",
+      "Plan: treat OCR as character detection (cite #2)"
+     ],
+     "github": [
+      "Branch <code>m3-ocr</code>",
+      "<code>src/vocab.py</code>, <code>notebooks/03_easyocr_try.ipynb</code>, <code>docs/ocr_metrics.md</code>, <code>docs/lit/m3.md</code>"
+     ],
+     "papers": [
+      {
+       "num": "#2",
+       "title": "Cascaded YOLO for Bangladeshi plate number recognition (2025)",
+       "where": "Download it yourself first (see _DOWNLOAD_MANUALLY.txt in the 6_1 or 6_3 folder)",
+       "what": "<b>Most important paper for you.</b> Read it fully. How do they turn characters into classes? How many classes? How do they order the characters? Which metrics (full-number accuracy, character-wise accuracy, Levenshtein similarity)? We copy these metrics."
+      },
+      {
+       "num": "#6",
+       "title": "YOLOv8-based LPR for Bangladeshi vehicles, EasyOCR (2025)",
+       "where": "Download it yourself first (see _DOWNLOAD_MANUALLY.txt in the 6_1 or 6_3 folder)",
+       "what": "How well EasyOCR performs on Bangla plates, and what preprocessing they do before OCR."
+      },
+      {
+       "num": "#10",
+       "title": "BLPnet: DNN model and Bengali OCR engine (2022)",
+       "where": "Papers/6_1 Bangla_Bangladeshi LPR (core)",
+       "what": "Their OCR engine design and how they segment characters. How do they compare against Tesseract and YOLO?"
+      }
+     ],
+     "errors": [
+      {
+       "problem": "Matplotlib shows □□□ or broken Bangla",
+       "fix": "Matplotlib can't shape Bangla well. Show text in a printed table or pandas instead, or render images with Pillow + raqm."
+      },
+      {
+       "problem": "EasyOCR downloads its model every Colab session",
+       "fix": "Set <code>model_storage_directory</code> to a Drive folder (as in the code)."
+      },
+      {
+       "problem": "Two strings that look the same are not equal in Python",
+       "fix": "Bangla has more than one way to encode some letters (for example ড়). Always <code>unicodedata.normalize('NFC', s)</code> both sides."
+      },
+      {
+       "problem": "Text mixes English and Bangla digits",
+       "fix": "Convert with <code>s.translate(EN2BN)</code> before comparing."
+      }
+     ],
+     "tips": [
+      "Copy district names from an official list. Don't type them from memory."
+     ],
+     "warnings": [
+      "Papers #2 and #6 are manual downloads. Do this on day 1."
+     ]
+    },
+    {
+     "id": "m3-w2",
+     "member": "m3",
+     "week": 2,
+     "phase": "Dataset v1 & baselines",
+     "title": "Crop script, plate text labels, EasyOCR baseline",
+     "handoff": "Give M1 <b>crop_plates.py</b> by <b>Saturday</b> (needed for character labeling).",
+     "goal": "A ground-truth text file for test and val plates, and the official EasyOCR baseline numbers.",
+     "timePlan": [
+      "Wed–Fri (≈1 day): write the metrics code and crop script, read 2 papers.",
+      "Sat–Mon (≈1 day): crop dataset v1 plates, type the text labels, run the baseline."
+     ],
+     "steps": [
+      {
+       "id": "m3-w2-s1",
+       "html": "Write <code>scripts/crop_plates.py</code> (below). It crops every labeled plate with 8% padding, named <code>&lt;image&gt;_&lt;k&gt;.jpg</code>."
+      },
+      {
+       "id": "m3-w2-s2",
+       "html": "Crop the val and test plates of dataset v1."
+      },
+      {
+       "id": "m3-w2-s3",
+       "html": "Type the plate text for about 300 test and 150 val crops into <code>data/ocr_labels.csv</code> (<code>file,text</code>). Format: <span>ঢাকা মেট্রো-গ ১২-৩৪৫৬</span> (line 1, a space, line 2). Use Bangla digits and NFC."
+      },
+      {
+       "id": "m3-w2-s4",
+       "html": "Run EasyOCR on those crops, putting the top line first, then left to right."
+      },
+      {
+       "id": "m3-w2-s5",
+       "html": "Compute CER, character accuracy and plate accuracy with <code>src/metrics.py</code>."
+      }
+     ],
+     "code": [
+      {
+       "caption": "scripts/crop_plates.py",
+       "code": "from pathlib import Path\nfrom PIL import Image\nPAD = 0.08\nSRC, DST = Path(\"v1\"), Path(\"crops_v1\")\nfor split in [\"train\", \"val\", \"test\"]:\n    out = DST / split\n    out.mkdir(parents=True, exist_ok=True)\n    for lbl in (SRC / split / \"labels\").glob(\"*.txt\"):\n        img_path = next((SRC / split / \"images\").glob(lbl.stem + \".*\"))\n        img = Image.open(img_path).convert(\"RGB\")\n        W, H = img.size\n        for k, line in enumerate(lbl.read_text().splitlines()):\n            if not line.strip():\n                continue\n            _, x, y, w, h = map(float, line.split())\n            x1, y1 = (x - w / 2 - w * PAD) * W, (y - h / 2 - h * PAD) * H\n            x2, y2 = (x + w / 2 + w * PAD) * W, (y + h / 2 + h * PAD) * H\n            img.crop((max(0, x1), max(0, y1), min(W, x2), min(H, y2))).save(out / f\"{lbl.stem}_{k}.jpg\")"
+      },
+      {
+       "caption": "src/metrics.py",
+       "code": "import unicodedata, jiwer\n\ndef norm(s):\n    return \" \".join(unicodedata.normalize(\"NFC\", s).split())\n\ndef evaluate(refs, hyps):\n    pairs = [(norm(r), norm(h)) for r, h in zip(refs, hyps) if norm(r)]\n    refs, hyps = [p[0] for p in pairs], [p[1] for p in pairs]\n    cer = jiwer.cer(refs, hyps)\n    exact = sum(r == h for r, h in pairs) / len(pairs)\n    return {\"CER\": round(cer, 4), \"char_acc\": round(1 - cer, 4), \"plate_acc\": round(exact, 4)}"
+      },
+      {
+       "caption": "EasyOCR on a crop: top line first, then left to right",
+       "code": "import cv2\ncrop = cv2.imread(path)\nres = reader.readtext(crop)                       # [(box, text, conf), ...]\nh = crop.shape[0]\nres.sort(key=lambda r: (r[0][0][1] > h / 2, r[0][0][0]))   # top half first, then x\ntext = \" \".join(r[1] for r in res)"
+      }
+     ],
+     "show": [
+      "EasyOCR baseline table: CER, character accuracy, plate accuracy on the test crops",
+      "10 typical errors",
+      "Number of labeled crops"
+     ],
+     "expected": [
+      "Low exact-match accuracy for EasyOCR. That's fine, because a baseline should be easy to beat."
+     ],
+     "faculty": [
+      "Baseline OCR numbers and the label format"
+     ],
+     "github": [
+      "<code>scripts/crop_plates.py</code>, <code>src/metrics.py</code>, <code>src/ocr_easyocr.py</code>",
+      "<code>data/ocr_labels.csv</code> (small text file, OK to commit)"
+     ],
+     "papers": [
+      {
+       "num": "#8",
+       "title": "Bengali LPR with CNN and GFP-GAN restoration (ICCIT 2023)",
+       "where": "Papers/6_1 Bangla_Bangladeshi LPR (core)",
+       "what": "When does image restoration (GFP-GAN) help, and how much time does it cost? Their 1,292-image character dataset is linked on GitHub."
+      },
+      {
+       "num": "#4",
+       "title": "YOLO-Transformer hybrid for Bangla LPR (ACM 2024)",
+       "where": "Download it yourself first (see _DOWNLOAD_MANUALLY.txt in the 6_1 or 6_3 folder)",
+       "what": "Which transformer OCR they used, their text accuracy, and how much OCR training data they needed."
+      }
+     ],
+     "errors": [
+      {
+       "problem": "<code>jiwer</code> error about empty references",
+       "fix": "Remove rows with empty truth text (the code above does this)."
+      },
+      {
+       "problem": "Excel corrupts Bangla in the CSV",
+       "fix": "Use Google Sheets, or Excel's <em>CSV UTF-8</em>. Read with <code>encoding='utf-8-sig'</code>."
+      },
+      {
+       "problem": "<code>StopIteration</code> in crop_plates.py",
+       "fix": "A label file has no matching image. Ask M1. The split may have copied labels without images."
+      }
+     ],
+     "tips": [
+      "Type labels in 30-minute sprints. Then a teammate checks 10% of them."
+     ],
+     "warnings": [
+      "Type the test labels <b>before</b> looking at model outputs, so you are not influenced by them."
+     ]
+    },
+    {
+     "id": "m3-w3",
+     "member": "m3",
+     "week": 3,
+     "phase": "Detector comparison & character data",
+     "title": "Character classes, first character-YOLO, decoder",
+     "handoff": null,
+     "goal": "A first OCR model that detects each character, and code that turns its boxes into a plate string.",
+     "timePlan": [
+      "Day 1: design the classes with M1 and label about 200 crops.",
+      "Day 2: train the first character model on M1's first batch (Friday or Saturday).",
+      "Half day: write and test the two-line decoder, read paper #1."
+     ],
+     "steps": [
+      {
+       "id": "m3-w3-s1",
+       "html": "With M1: finalize <code>char_classes.yaml</code> and the labeling guide."
+      },
+      {
+       "id": "m3-w3-s2",
+       "html": "Label about 200 crops to share M1's load."
+      },
+      {
+       "id": "m3-w3-s3",
+       "html": "Train <code>yolo11n</code> at <code>imgsz=320</code> with <b><code>fliplr=0</code></b> (mirrored Bangla is wrong)."
+      },
+      {
+       "id": "m3-w3-s4",
+       "html": "Write <code>src/char_decode.py</code>: split boxes into a top and bottom row, sort each row left to right, map to Bangla, format the string."
+      },
+      {
+       "id": "m3-w3-s5",
+       "html": "Compare the first character model with EasyOCR on val crops."
+      }
+     ],
+     "code": [
+      {
+       "caption": "Train the character model",
+       "code": "model = YOLO(\"yolo11n.pt\")\nmodel.train(data=CHAR_DATA, epochs=150, imgsz=320, batch=32, seed=0,\n            fliplr=0.0, mosaic=0.5, degrees=3, perspective=0.0005,\n            project=RUNS, name=\"char_y11n_v1\")"
+      },
+      {
+       "caption": "src/char_decode.py: boxes → plate string",
+       "code": "def decode(result, id2bn):\n    \"\"\"result: one Ultralytics result for a plate crop. id2bn: class id -> Bangla token.\"\"\"\n    items = []\n    for (x1, y1, x2, y2), c in zip(result.boxes.xyxy.tolist(), result.boxes.cls.tolist()):\n        items.append(((x1 + x2) / 2, (y1 + y2) / 2, y2 - y1, id2bn[int(c)]))\n    if not items:\n        return [], []\n    items.sort(key=lambda t: t[1])                                  # by y-centre\n    gaps = [items[i + 1][1] - items[i][1] for i in range(len(items) - 1)]\n    med_h = sorted(t[2] for t in items)[len(items) // 2]\n    split = len(items)\n    if gaps and max(gaps) > 0.5 * med_h:                            # two rows found\n        split = gaps.index(max(gaps)) + 1\n    by_x = lambda row: [t[3] for t in sorted(row, key=lambda t: t[0])]\n    return by_x(items[:split]), by_x(items[split:])\n\ndef format_plate(top, bottom):\n    letter = top[-1] if top else \"\"\n    words = \" \".join(top[:-1])\n    digits = \"\".join(bottom)\n    return f\"{words}-{letter} {digits[:2]}-{digits[2:]}\"\n\n# usage\nr = model.predict(crop, imgsz=320, conf=0.25, agnostic_nms=True, verbose=False)[0]\nprint(format_plate(*decode(r, ID2BN)))"
+      }
+     ],
+     "show": [
+      "First character model: mAP and decoded strings vs EasyOCR on val",
+      "5 examples with boxes and decoded text"
+     ],
+     "expected": [
+      "Even the first character model is likely to beat EasyOCR on plate accuracy. It improves a lot with more data in week 4."
+     ],
+     "faculty": [
+      "First character-level OCR result vs the EasyOCR baseline"
+     ],
+     "github": [
+      "<code>src/char_decode.py</code>, <code>configs/char_v1.yaml</code>, <code>notebooks/03_char_yolo.ipynb</code>"
+     ],
+     "papers": [
+      {
+       "num": "#1",
+       "title": "Robust Bangla LPR with YOLO + vision-language OCR (IEEE ICAD 2026)",
+       "where": "Papers/6_1 Bangla_Bangladeshi LPR (core)",
+       "what": "Newest strong method (ViT encoder + BanglaBERT decoder). Note its CER, accuracy, dataset and training cost. This is the state of the art we compare against in Related Work."
+      }
+     ],
+     "errors": [
+      {
+       "problem": "Digits or letters read wrongly in a mirrored way",
+       "fix": "<code>fliplr</code> must be 0 for character models."
+      },
+      {
+       "problem": "Two boxes with different classes on the same character",
+       "fix": "Use <code>agnostic_nms=True</code> when predicting."
+      },
+      {
+       "problem": "Two rows merged into one on tilted plates",
+       "fix": "The gap rule uses half the median character height. Tune 0.5 → 0.4, or deskew the crop first."
+      },
+      {
+       "problem": "Model overfits (great train, poor val)",
+       "fix": "Small data. Wait for the full v2 + synthetic data next week, and keep augmentation on."
+      }
+     ],
+     "tips": [
+      "Keep <code>ID2BN</code> (class id → Bangla) in one file, loaded by both M3 and M4 code."
+     ],
+     "warnings": [
+      "Evaluate only on val this week. Save the test set for the final model."
+     ]
+    },
+    {
+     "id": "m3-w4",
+     "member": "m3",
+     "week": 4,
+     "phase": "OCR model & pipeline v1",
+     "title": "Character-YOLO v2, post-processing, OCR comparison",
+     "handoff": "Give M4 <b>char model + postprocess.py</b> by <b>Saturday</b>.",
+     "goal": "The final OCR model and a comparison table showing that our method beats EasyOCR.",
+     "timePlan": [
+      "Day 1: train on dataset v2 + synthetic (overnight). Write the post-processing.",
+      "Day 2: run every OCR variant on test crops and build the comparison table.",
+      "Half day: unit tests, optional PARSeq trial."
+     ],
+     "steps": [
+      {
+       "id": "m3-w4-s1",
+       "html": "Train the character model on v2 (real + synthetic) for 150–200 epochs."
+      },
+      {
+       "id": "m3-w4-s2",
+       "html": "Post-processing: fuzzy-match the line-1 words to the district list (<code>rapidfuzz</code>), check the format with a regex, check there are 2 + 4 digits."
+      },
+      {
+       "id": "m3-w4-s3",
+       "html": "Comparison on test crops: EasyOCR, EasyOCR + post, character-YOLO v1, character-YOLO v2, character-YOLO v2 + post. Columns: CER, character accuracy, plate accuracy, ms per plate."
+      },
+      {
+       "id": "m3-w4-s4",
+       "html": "Per-class AP from the validation output: which characters are weak?"
+      },
+      {
+       "id": "m3-w4-s5",
+       "html": "Optional reading and trial: #31 PARSeq."
+      }
+     ],
+     "code": [
+      {
+       "caption": "src/postprocess.py",
+       "code": "import re\nfrom rapidfuzz import process\n\nBN = \"০১২৩৪৫৬৭৮৯\"\nPATTERN = re.compile(rf\"^(.+?)-(\\S) ([{BN}]{{2}})-([{BN}]{{4}})$\")\n\ndef correct_words(words, choices, min_score=70):\n    \"\"\"choices: district names and metro forms, e.g. ['ঢাকা', 'ঢাকা মেট্রো', ...]\"\"\"\n    hit = process.extractOne(words, choices)\n    return hit[0] if hit and hit[1] >= min_score else words\n\ndef clean_plate(text, choices):\n    if \"-\" not in text:\n        return text, False\n    words, rest = text.split(\"-\", 1)\n    fixed = f\"{correct_words(words.strip(), choices)}-{rest}\"\n    return fixed, bool(PATTERN.match(fixed))"
+      }
+     ],
+     "show": [
+      "<b>The OCR comparison table</b> (key result of the project)",
+      "Weakest characters, and why they're weak"
+     ],
+     "expected": [
+      "Character-YOLO + post-processing should clearly beat EasyOCR. The aim is ≥90% character accuracy."
+     ],
+     "faculty": [
+      "OCR comparison table and the character accuracy reached"
+     ],
+     "github": [
+      "<code>src/postprocess.py</code>, <code>tests/test_postprocess.py</code> (pytest)",
+      "<code>results/ocr_comparison.csv</code>",
+      "GitHub Release <code>char-v1</code> with the weights"
+     ],
+     "papers": [
+      {
+       "num": "#31 (optional)",
+       "title": "PARSeq: scene text recognition (ECCV 2022)",
+       "where": "Papers/6_4 Model backbones_OCR methods",
+       "what": "Only if time allows: how a sequence model reads text without character boxes. A possible 'future work' comparison."
+      }
+     ],
+     "errors": [
+      {
+       "problem": "Fuzzy matching changes a correct but rare district into a common one",
+       "fix": "Raise <code>min_score</code>, and make sure every district is in <code>choices</code>."
+      },
+      {
+       "problem": "Regex never matches",
+       "fix": "Check the hyphen character (ASCII '-' vs '–') and NFC. Print <code>repr(text)</code> to see hidden characters."
+      },
+      {
+       "problem": "Model good on synthetic, weak on real",
+       "fix": "Lower the synthetic share, and check the real val score separately."
+      }
+     ],
+     "tips": [
+      "Write 10 pytest cases for <code>clean_plate</code>, including tricky ones. It takes 20 minutes and prevents silent bugs."
+     ],
+     "warnings": [
+      "Report the numbers with and without post-processing, so the reader sees what each part adds."
+     ]
+    },
+    {
+     "id": "m3-w5",
+     "member": "m3",
+     "week": 5,
+     "phase": "Real-time video & speed",
+     "title": "OCR robustness: night, blur, enhancement",
+     "handoff": null,
+     "goal": "Know how the OCR behaves on hard real-world crops, and pick the preprocessing that helps.",
+     "timePlan": [
+      "Day 1: test on M1's hard crops grouped by condition. Try CLAHE and ×2 upscaling.",
+      "Day 2: retrain with stronger augmentation if needed, export to ONNX, measure speed."
+     ],
+     "steps": [
+      {
+       "id": "m3-w5-s1",
+       "html": "Group hard crops: day, night, blur, angle."
+      },
+      {
+       "id": "m3-w5-s2",
+       "html": "Ablation: raw vs CLAHE vs ×2 upscale vs both, giving accuracy per group."
+      },
+      {
+       "id": "m3-w5-s3",
+       "html": "If night is very weak, add brightness and blur augmentation and retrain."
+      },
+      {
+       "id": "m3-w5-s4",
+       "html": "Export the character model to ONNX for M4, keeping the <code>ID2BN</code> map."
+      },
+      {
+       "id": "m3-w5-s5",
+       "html": "Measure OCR time per plate (ms)."
+      }
+     ],
+     "code": [
+      {
+       "caption": "src/enhance.py: CLAHE + upscaling",
+       "code": "import cv2\n\ndef clahe(crop):\n    lab = cv2.cvtColor(crop, cv2.COLOR_BGR2LAB)\n    l, a, b = cv2.split(lab)\n    l = cv2.createCLAHE(clipLimit=2.0, tileGridSize=(4, 4)).apply(l)\n    return cv2.cvtColor(cv2.merge((l, a, b)), cv2.COLOR_LAB2BGR)\n\ndef upscale(crop, f=2):\n    return cv2.resize(crop, None, fx=f, fy=f, interpolation=cv2.INTER_CUBIC)"
+      }
+     ],
+     "show": [
+      "Robustness table: condition × preprocessing → accuracy",
+      "Before/after images of CLAHE on night plates"
+     ],
+     "expected": [
+      "Some gain at night from CLAHE or upscaling, little change in daylight. Keep only what helps."
+     ],
+     "faculty": [
+      "How the OCR handles night and blur, and the preprocessing chosen"
+     ],
+     "github": [
+      "<code>src/enhance.py</code>, <code>results/ocr_robustness.csv</code>"
+     ],
+     "papers": [],
+     "errors": [
+      {
+       "problem": "CLAHE makes noisy images worse",
+       "fix": "Lower <code>clipLimit</code> (1.5), or apply it only when the crop is dark (mean brightness under a threshold)."
+      },
+      {
+       "problem": "ONNX model outputs class ids without names",
+       "fix": "Load the names from your <code>ID2BN</code> file in the pipeline."
+      }
+     ],
+     "tips": [
+      "Apply enhancement only when needed. It costs time in real-time mode."
+     ],
+     "warnings": [
+      "Don't tune on the final test crops. Use the hard crops from the videos as their own set."
+     ]
+    },
+    {
+     "id": "m3-w6",
+     "member": "m3",
+     "week": 6,
+     "phase": "Evaluation, app & report draft",
+     "title": "Character confusions and OCR report section",
+     "handoff": null,
+     "goal": "Explain <em>which</em> Bangla characters fail and why, and write the OCR part of the report.",
+     "timePlan": [
+      "Day 1: final test evaluation and confusion analysis.",
+      "Day 2: write the section and the error gallery."
+     ],
+     "steps": [
+      {
+       "id": "m3-w6-s1",
+       "html": "Final OCR evaluation on test crops (once)."
+      },
+      {
+       "id": "m3-w6-s2",
+       "html": "Character confusion counts: which truth character became which predicted character (code below)."
+      },
+      {
+       "id": "m3-w6-s3",
+       "html": "Write: method (classes, decoder, post-processing), training settings, comparison table, robustness table, confusion table, error examples."
+      }
+     ],
+     "code": [
+      {
+       "caption": "Most confused character pairs",
+       "code": "from collections import Counter\nfrom rapidfuzz.distance import Levenshtein\n\npairs = Counter()\nfor ref, hyp in zip(refs, hyps):\n    for op in Levenshtein.editops(ref, hyp):\n        if op.tag == \"replace\":\n            pairs[(ref[op.src_pos], hyp[op.dest_pos])] += 1\nfor (a, b), n in pairs.most_common(15):\n    print(a, \"→\", b, n)"
+      }
+     ],
+     "show": [
+      "Top-15 confusion table and the draft OCR section"
+     ],
+     "expected": [
+      "Similar-looking letters and digits will appear in the confusion list. Show pictures of them in the report."
+     ],
+     "faculty": [
+      "Final OCR numbers and the main confusions"
+     ],
+     "github": [
+      "<code>report/sections/ocr.tex</code>, <code>results/char_confusions.csv</code>"
+     ],
+     "papers": [],
+     "errors": [
+      {
+       "problem": "Confusions show half characters (vowel signs)",
+       "fix": "Bangla vowel signs are separate Unicode code points. That's correct. Mention it in the report."
+      }
+     ],
+     "tips": [
+      "One figure with 6 failed crops (truth vs prediction) explains more than a page of text."
+     ],
+     "warnings": [
+      "Run test once. Write down the date and model version next to the number."
+     ]
+    },
+    {
+     "id": "m3-w7",
+     "member": "m3",
+     "week": 7,
+     "phase": "Final report, demo & presentation",
+     "title": "Slides, README, limitations and future work",
+     "handoff": null,
+     "goal": "OCR part ready to present, with an honest limitations section.",
+     "timePlan": [
+      "Day 1: slides, README section, limitations and future work.",
+      "Half day: Q&amp;A preparation and rehearsal."
+     ],
+     "steps": [
+      {
+       "id": "m3-w7-s1",
+       "html": "2–3 slides: why character detection, comparison table, example outputs."
+      },
+      {
+       "id": "m3-w7-s2",
+       "html": "README section: <em>Run the OCR on a plate crop</em>."
+      },
+      {
+       "id": "m3-w7-s3",
+       "html": "Write limitations and future work: rare districts, non-standard plates, night, vision-language OCR (#1, #22), more data."
+      },
+      {
+       "id": "m3-w7-s4",
+       "html": "Prepare answers to the likely questions (see the final checklist)."
+      }
+     ],
+     "code": [],
+     "show": [
+      "Final slides and the limitations section"
+     ],
+     "expected": [
+      "Clear answers to why we didn't just use EasyOCR or Tesseract."
+     ],
+     "faculty": [
+      "Final presentation: OCR part"
+     ],
+     "github": [
+      "README OCR section, clean <code>src/</code> OCR code"
+     ],
+     "papers": [],
+     "errors": [
+      {
+       "problem": "Bangla text in PowerPoint or Google Slides looks broken",
+       "fix": "Use a Unicode Bangla font (Noto Sans Bengali, Nirmala UI) and paste plain text, not text from a PDF."
+      }
+     ],
+     "tips": [
+      "Live example on a slide: show one crop, its character boxes, the decoded text and the corrected text."
+     ],
+     "warnings": [
+      "Don't claim the system reads every plate. State what it can't do."
+     ]
+    }
+   ]
+  },
+  {
+   "key": "m4",
+   "num": 4,
+   "role": "Integration & Deployment Lead",
+   "summary": "Repo and team tools, the end-to-end pipeline, real-time video (tracking, voting, FPS), Gradio app, release, and assembling the report.",
+   "papers": "#11, #25, #21, #18, #24, #22",
+   "time": "1.5–2.5 days per week (1 day ≈ 5–6 focused hours)",
+   "weeks": [
+    {
+     "id": "m4-w1",
+     "member": "m4",
+     "week": 1,
+     "phase": "Setup & literature",
+     "title": "Repo, Drive, Overleaf, Gantt, system diagram",
+     "handoff": null,
+     "goal": "All team tools ready on day one, so nobody waits for a place to put their work.",
+     "timePlan": [
+      "Day 1: GitHub repo, branches, board, Drive folders.",
+      "Day 2: Overleaf skeleton, literature sheet, Gantt, system diagram.",
+      "Half day: read 3 papers."
+     ],
+     "steps": [
+      {
+       "id": "m4-w1-s1",
+       "html": "GitHub repo <code>498R-BanglaLPR</code> (private). Add all members. Create the folders from the plan's repo structure and a README with the project title, team and supervisor."
+      },
+      {
+       "id": "m4-w1-s2",
+       "html": "Add <code>.gitignore</code> (below). Install nbstripout. Create branches <code>m1-data</code>, <code>m2-detect</code>, <code>m3-ocr</code>, <code>m4-integration</code>. Protect <code>main</code>."
+      },
+      {
+       "id": "m4-w1-s3",
+       "html": "GitHub Projects board: To do / Doing / Review / Done, with one card per member per week from this workbook."
+      },
+      {
+       "id": "m4-w1-s4",
+       "html": "Shared Drive <code>498R/</code>: <code>data/</code>, <code>runs/</code>, <code>weights/</code>, <code>videos/</code>, <code>reports/</code>. Share with all members."
+      },
+      {
+       "id": "m4-w1-s5",
+       "html": "Overleaf: IEEE conference template, with empty sections (Abstract, Introduction, Related Work, Dataset, Methodology, Experiments, Results, Discussion, Conclusion)."
+      },
+      {
+       "id": "m4-w1-s6",
+       "html": "Literature Google Sheet with the columns from the <em>How to read a paper</em> section."
+      },
+      {
+       "id": "m4-w1-s7",
+       "html": "Gantt chart (Google Sheets) from the 7-week matrix, and the system diagram in draw.io."
+      }
+     ],
+     "code": [
+      {
+       "caption": ".gitignore",
+       "code": "data/\nruns/\nweights/\nvideos/\n*.pt\n*.onnx\n*.engine\n*_openvino_model/\n*.mp4\n*.zip\n.ipynb_checkpoints/\n__pycache__/\n.env"
+      },
+      {
+       "caption": "Set up and push",
+       "code": "git clone https://github.com/<team>/498R-BanglaLPR.git\ncd 498R-BanglaLPR\npip install nbstripout && nbstripout --install\ngit checkout -b m4-integration\ngit add .gitignore README.md docs/\ngit commit -m \"m4: repo structure, gitignore, week-1 docs\"\ngit push -u origin m4-integration"
+      }
+     ],
+     "show": [
+      "Repo link, board, Gantt chart, system diagram",
+      "Your 3 literature-table rows"
+     ],
+     "expected": [
+      "Every member can push to their branch and sees their week-1 card on the board."
+     ],
+     "faculty": [
+      "Roles, plan (Gantt), system diagram, repo"
+     ],
+     "github": [
+      "<code>README.md</code>, <code>.gitignore</code>, <code>docs/system_diagram.png</code>, <code>docs/gantt.png</code>",
+      "<code>docs/weekly/week-01.md</code> (weekly report template, filled in)"
+     ],
+     "papers": [
+      {
+       "num": "#11",
+       "title": "Real-time Bangla LPR for low-resource video (WACV-W 2022)",
+       "where": "Papers/6_1 Bangla_Bangladeshi LPR (core)",
+       "what": "How they reach real-time on weak hardware, and which video metrics they use (detection rate, OCR F1, FPS). We copy this for our video evaluation."
+      },
+      {
+       "num": "#25",
+       "title": "Deep learning for license plate number recognition: a survey (2024)",
+       "where": "Download it yourself first (see _DOWNLOAD_MANUALLY.txt in the 6_1 or 6_3 folder)",
+       "what": "Overall structure of ALPR systems, common datasets and metrics. Use it to shape our Related Work section."
+      },
+      {
+       "num": "#21",
+       "title": "Advanced deep learning techniques for ALPR (Scientific Reports 2025)",
+       "where": "Papers/6_3 General LPR state of the art",
+       "what": "Their full pipeline and how they evaluate it end to end. Compare with our design."
+      }
+     ],
+     "errors": [
+      {
+       "problem": "Push rejected: file larger than 100 MB",
+       "fix": "<code>git rm --cached &lt;file&gt;</code>, add it to .gitignore, then commit. If it's in an earlier unpushed commit, <code>git reset --soft HEAD~1</code> and commit again without it."
+      },
+      {
+       "problem": "Merge conflicts in notebooks",
+       "fix": "nbstripout strips outputs. Also have one owner per notebook."
+      },
+      {
+       "problem": "Overleaf free plan collaborator limit",
+       "fix": "One person edits in Overleaf. Others write their sections in Google Docs, and M4 pastes them in each week."
+      }
+     ],
+     "tips": [
+      "Make the weekly report a template file. Each week, copy it and fill it in."
+     ],
+     "warnings": [
+      "Never put API keys (Roboflow, Kaggle) in code or notebooks. Use a <code>.env</code> file, which is ignored."
+     ]
+    },
+    {
+     "id": "m4-w2",
+     "member": "m4",
+     "week": 2,
+     "phase": "Dataset v1 & baselines",
+     "title": "Pipeline skeleton: video in, boxes and Bangla text out",
+     "handoff": null,
+     "goal": "A runnable program that reads a webcam or video, runs a detector, and draws boxes, Bangla text and FPS.",
+     "timePlan": [
+      "Day 1: video loop, FPS counter, detector hook (M2's smoke-test weights).",
+      "Day 2: Bangla text drawing, command-line options, read 2 papers."
+     ],
+     "steps": [
+      {
+       "id": "m4-w2-s1",
+       "html": "<code>src/pipeline.py</code>: an <code>LPRPipeline</code> class with <code>detect(frame)</code>, <code>read(crop)</code> (EasyOCR for now) and <code>draw(frame, results)</code>."
+      },
+      {
+       "id": "m4-w2-s2",
+       "html": "Video loop with OpenCV: webcam (0), file, or phone stream URL."
+      },
+      {
+       "id": "m4-w2-s3",
+       "html": "FPS counter (smoothed over 20 frames)."
+      },
+      {
+       "id": "m4-w2-s4",
+       "html": "Bangla text on frames with Pillow (OpenCV's <code>putText</code> can't write Bangla)."
+      },
+      {
+       "id": "m4-w2-s5",
+       "html": "Command line: <code>python -m src.pipeline --source 0 --det weights/det.pt</code>."
+      },
+      {
+       "id": "m4-w2-s6",
+       "html": "Run it locally on the laptop, not in Colab (Colab has no webcam window)."
+      }
+     ],
+     "code": [
+      {
+       "caption": "Video loop with FPS",
+       "code": "import cv2, time\nfrom ultralytics import YOLO\n\ndet = YOLO(\"weights/plate_smoke.pt\")\ncap = cv2.VideoCapture(0, cv2.CAP_DSHOW)        # 0 = webcam; or \"clip.mp4\"\nprev = time.perf_counter()\nwhile True:\n    ok, frame = cap.read()\n    if not ok:\n        break\n    r = det.predict(frame, imgsz=640, conf=0.4, verbose=False)[0]\n    for x1, y1, x2, y2 in r.boxes.xyxy.int().tolist():\n        cv2.rectangle(frame, (x1, y1), (x2, y2), (0, 200, 0), 2)\n    now = time.perf_counter()\n    fps, prev = 1 / (now - prev), now\n    cv2.putText(frame, f\"FPS {fps:.1f}\", (10, 30), cv2.FONT_HERSHEY_SIMPLEX, 1, (0, 255, 255), 2)\n    cv2.imshow(\"Bangla LPR\", frame)\n    if cv2.waitKey(1) & 0xFF == ord(\"q\"):\n        break\ncap.release()\ncv2.destroyAllWindows()"
+      },
+      {
+       "caption": "src/draw.py: write Bangla on a frame",
+       "code": "import cv2, numpy as np\nfrom PIL import Image, ImageDraw, ImageFont, features\n\nLAYOUT = ImageFont.Layout.RAQM if features.check(\"raqm\") else ImageFont.Layout.BASIC\nFONT = ImageFont.truetype(\"fonts/NotoSansBengali-Regular.ttf\", 28, layout_engine=LAYOUT)\n\ndef draw_bn(frame, text, xy, color=(255, 230, 0)):\n    img = Image.fromarray(cv2.cvtColor(frame, cv2.COLOR_BGR2RGB))\n    ImageDraw.Draw(img).text(xy, text, font=FONT, fill=color)\n    return cv2.cvtColor(np.array(img), cv2.COLOR_RGB2BGR)"
+      }
+     ],
+     "show": [
+      "Live webcam demo of the skeleton with FPS",
+      "A short screen recording"
+     ],
+     "expected": [
+      "Boxes and FPS on screen. Bangla text works, or you know exactly why it doesn't (raqm)."
+     ],
+     "faculty": [
+      "Skeleton running live: the real-time part has started"
+     ],
+     "github": [
+      "<code>src/pipeline.py</code>, <code>src/draw.py</code>, <code>src/video_io.py</code>",
+      "<code>fonts/</code> with the Noto Sans Bengali .ttf (its open font license allows this)"
+     ],
+     "papers": [
+      {
+       "num": "#18",
+       "title": "Embedded real-time LPR for complex traffic scenes (2026)",
+       "where": "Papers/6_3 General LPR state of the art",
+       "what": "Hardware used, the speed tricks (quantization, TensorRT, frame skipping), and how FPS is reported."
+      },
+      {
+       "num": "#24",
+       "title": "Leveraging model fusion for improved LPR (2023)",
+       "where": "Papers/6_3 General LPR state of the art",
+       "what": "How combining several OCR outputs (voting) improves accuracy. This is the basis for our multi-frame voting in week 5."
+      }
+     ],
+     "errors": [
+      {
+       "problem": "Bangla shows as ???? on the frame",
+       "fix": "OpenCV <code>putText</code> has no Bangla. Use <code>draw_bn</code> (Pillow)."
+      },
+      {
+       "problem": "Bangla letters in the wrong order (ি after the letter)",
+       "fix": "Pillow has no raqm on this machine (<code>features.check('raqm')</code> is False). Show the text in the Gradio side panel or terminal instead of on the frame, or run rendering on Colab."
+      },
+      {
+       "problem": "Webcam doesn't open on Windows",
+       "fix": "Use <code>cv2.VideoCapture(0, cv2.CAP_DSHOW)</code>, close other camera apps, and check Windows Settings → Privacy → Camera."
+      },
+      {
+       "problem": "<code>cv2.imshow</code> crashes in Colab",
+       "fix": "Colab has no display. Run locally, or save the output video."
+      }
+     ],
+     "tips": [
+      "Draw text on a filled rectangle background, so it stays readable on any car color."
+     ],
+     "warnings": [
+      "Keep the pipeline independent of Colab paths. Use relative paths and command-line options."
+     ]
+    },
+    {
+     "id": "m4-w3",
+     "member": "m4",
+     "week": 3,
+     "phase": "Detector comparison & character data",
+     "title": "End-to-end v0 with tracking",
+     "handoff": null,
+     "goal": "Detector + OCR working together on images and video, with each car tracked so it isn't read again every frame.",
+     "timePlan": [
+      "Day 1: plug in M2's baseline detector and M3's EasyOCR wrapper, image-folder mode, CSV log.",
+      "Day 2: ByteTrack tracking, OCR once per new track, read paper #22."
+     ],
+     "steps": [
+      {
+       "id": "m4-w3-s1",
+       "html": "Image mode: run on a folder and save annotated images plus <code>results.csv</code> (file, box, text, conf)."
+      },
+      {
+       "id": "m4-w3-s2",
+       "html": "Video mode with tracking: <code>det.track(..., persist=True, tracker='bytetrack.yaml')</code>."
+      },
+      {
+       "id": "m4-w3-s3",
+       "html": "Keep a dictionary <code>track_id → text</code>, and run OCR only for new tracks."
+      },
+      {
+       "id": "m4-w3-s4",
+       "html": "Save an annotated output video."
+      },
+      {
+       "id": "m4-w3-s5",
+       "html": "Tag the code <code>v0.1</code> on GitHub."
+      }
+     ],
+     "code": [
+      {
+       "caption": "Tracking loop",
+       "code": "import cv2\nseen = {}                                   # track_id -> plate text\nfor r in det.track(source=\"clip.mp4\", stream=True, persist=True,\n                   tracker=\"bytetrack.yaml\", conf=0.4, verbose=False):\n    frame = r.orig_img\n    if r.boxes.id is None:                  # no tracked plates in this frame\n        continue\n    for (x1, y1, x2, y2), tid in zip(r.boxes.xyxy.int().tolist(), r.boxes.id.int().tolist()):\n        if tid not in seen:\n            seen[tid] = read_plate(frame[y1:y2, x1:x2])    # M3's OCR function\n        cv2.rectangle(frame, (x1, y1), (x2, y2), (0, 200, 0), 2)\n        frame = draw_bn(frame, seen[tid], (x1, max(0, y1 - 36)))"
+      }
+     ],
+     "show": [
+      "End-to-end v0 on images and one video",
+      "CSV log sample"
+     ],
+     "expected": [
+      "Works end to end, but the OCR is still weak (EasyOCR). That gets fixed in week 4."
+     ],
+     "faculty": [
+      "First end-to-end run (detector + OCR + tracking)"
+     ],
+     "github": [
+      "<code>src/pipeline.py</code> updated, <code>src/track.py</code>",
+      "Tag <code>v0.1</code>"
+     ],
+     "papers": [
+      {
+       "num": "#22",
+       "title": "VehiclePaliGemma: vision-language models for plate recognition (2024)",
+       "where": "Papers/6_3 General LPR state of the art",
+       "what": "How a VLM reads plates, its accuracy vs speed and size. Good for 'future work' and the Discussion."
+      }
+     ],
+     "errors": [
+      {
+       "problem": "<code>r.boxes.id</code> is None",
+       "fix": "No tracks in this frame. Skip it (as in the code)."
+      },
+      {
+       "problem": "Tracking asks for package <code>lap</code>",
+       "fix": "<code>pip install lap</code>"
+      },
+      {
+       "problem": "Output video is 0 KB or won't open",
+       "fix": "Use <code>cv2.VideoWriter_fourcc(*'mp4v')</code>. The frame size passed to VideoWriter must exactly match (width, height)."
+      },
+      {
+       "problem": "Program gets slow with many cars",
+       "fix": "That's why OCR runs once per track. Check it isn't running every frame."
+      }
+     ],
+     "tips": [
+      "Keep detector and OCR behind simple functions, so new models from M2 and M3 drop in with a path change."
+     ],
+     "warnings": [
+      "Don't copy M2's or M3's code into your files. Import from their modules, so everyone owns their part."
+     ]
+    },
+    {
+     "id": "m4-w4",
+     "member": "m4",
+     "week": 4,
+     "phase": "OCR model & pipeline v1",
+     "title": "Pipeline v1, end-to-end evaluation, Gradio v0",
+     "handoff": null,
+     "goal": "The real system (best detector + character OCR + post-processing) and one honest end-to-end accuracy number.",
+     "timePlan": [
+      "Day 1: plug in M2's final detector and M3's char model + post-processing, then write the evaluation script.",
+      "Day 2: run the evaluation on test, build the Gradio app v0."
+     ],
+     "steps": [
+      {
+       "id": "m4-w4-s1",
+       "html": "Use M2's final detector and M3's character model, decoder and <code>clean_plate</code>."
+      },
+      {
+       "id": "m4-w4-s2",
+       "html": "End-to-end evaluation: for every ground-truth plate in a test image, find the predicted box with IoU ≥ 0.5. It's correct only if the final text exactly matches M3's label (crop name <code>&lt;image&gt;_&lt;k&gt;</code> links them). Missed plates count as wrong."
+      },
+      {
+       "id": "m4-w4-s3",
+       "html": "Gradio app v0: upload an image, get the annotated image and the plate texts."
+      },
+      {
+       "id": "m4-w4-s4",
+       "html": "Mid-point slides for the team (week 4 is the mid-point review)."
+      }
+     ],
+     "code": [
+      {
+       "caption": "app/gradio_app.py (v0)",
+       "code": "import gradio as gr, cv2\nfrom src.pipeline import LPRPipeline\n\npipe = LPRPipeline(det=\"weights/det.pt\", ocr=\"weights/char.pt\")\n\ndef run(image_rgb):\n    frame = cv2.cvtColor(image_rgb, cv2.COLOR_RGB2BGR)\n    annotated, plates = pipe.process_image(frame)          # BGR image, list of strings\n    return cv2.cvtColor(annotated, cv2.COLOR_BGR2RGB), \"\\n\".join(plates)\n\ngr.Interface(fn=run, inputs=gr.Image(type=\"numpy\"),\n             outputs=[gr.Image(label=\"Result\"), gr.Textbox(label=\"Plates\")],\n             title=\"Real-Time Bangla License Plate Recognition\").launch()"
+      }
+     ],
+     "show": [
+      "End-to-end accuracy on the test set (detection + OCR together)",
+      "Gradio app demo"
+     ],
+     "expected": [
+      "End-to-end accuracy is always below OCR-only accuracy, because detection misses add up. Report both."
+     ],
+     "faculty": [
+      "Mid-point review: the full system works on images, and its end-to-end number"
+     ],
+     "github": [
+      "<code>src/evaluate_e2e.py</code>, <code>app/gradio_app.py</code>, <code>results/e2e_test.csv</code>",
+      "Tag <code>v0.2</code>"
+     ],
+     "papers": [],
+     "errors": [
+      {
+       "problem": "Colors look blue or orange in Gradio",
+       "fix": "Gradio gives RGB and OpenCV uses BGR. Convert both ways (as in the code)."
+      },
+      {
+       "problem": "Gradio isn't reachable from Colab",
+       "fix": "<code>launch(share=True)</code> gives a temporary public link."
+      },
+      {
+       "problem": "Gradio code from a tutorial doesn't work",
+       "fix": "The API changes between versions. Pin the version in requirements.txt and use its docs."
+      }
+     ],
+     "tips": [
+      "Make the evaluation script print a small table you can paste straight into the weekly slides."
+     ],
+     "warnings": [
+      "End-to-end evaluation uses the <b>test</b> split, so run it only with the final models."
+     ]
+    },
+    {
+     "id": "m4-w5",
+     "member": "m4",
+     "week": 5,
+     "phase": "Real-time video & speed",
+     "title": "Real-time: voting, phone camera, FPS",
+     "handoff": null,
+     "goal": "A smooth live demo at ≥10 FPS that shows a stable plate text for each car, measured on M1's videos.",
+     "timePlan": [
+      "Day 1: multi-frame voting, OCR only until a plate is stable, fastest model format from M2.",
+      "Day 2: phone-as-camera, FPS measurement on each device.",
+      "Half day: run M1's video protocol for recall, precision and FPS."
+     ],
+     "steps": [
+      {
+       "id": "m4-w5-s1",
+       "html": "Voting: for each track, keep the last readings. Show a text only after 3 identical valid readings."
+      },
+      {
+       "id": "m4-w5-s2",
+       "html": "Run OCR every 3rd frame per track, and stop once the plate is stable."
+      },
+      {
+       "id": "m4-w5-s3",
+       "html": "Forget tracks not seen for 100 frames (frees memory)."
+      },
+      {
+       "id": "m4-w5-s4",
+       "html": "Phone as camera: the Android <em>IP Webcam</em> app, then <code>cv2.VideoCapture('http://&lt;phone-ip&gt;:8080/video')</code> (same Wi-Fi)."
+      },
+      {
+       "id": "m4-w5-s5",
+       "html": "Measure whole-pipeline FPS on the laptop CPU, the laptop GPU (if any) and a Colab T4 (video file)."
+      },
+      {
+       "id": "m4-w5-s6",
+       "html": "Run M1's video set and fill <code>results/video_eval.csv</code>."
+      }
+     ],
+     "code": [
+      {
+       "caption": "src/vote.py: multi-frame voting",
+       "code": "from collections import Counter, defaultdict\n\nvotes = defaultdict(Counter)        # track_id -> Counter of plate strings\nlast_seen = {}\n\ndef update(track_id, text, valid, frame_no, need=3):\n    last_seen[track_id] = frame_no\n    if valid:\n        votes[track_id][text] += 1\n    if votes[track_id]:\n        best, n = votes[track_id].most_common(1)[0]\n        if n >= need:\n            return best              # stable: show it, stop running OCR for this track\n    return None\n\ndef forget_old(frame_no, max_gap=100):\n    for tid in [t for t, f in last_seen.items() if frame_no - f > max_gap]:\n        votes.pop(tid, None)\n        last_seen.pop(tid, None)"
+      }
+     ],
+     "show": [
+      "<b>Live demo</b> with phone camera and webcam, with FPS on screen",
+      "FPS table (detector only vs full pipeline, per device)",
+      "Video evaluation: recall, precision, FPS per clip"
+     ],
+     "expected": [
+      "Voting removes flickering text and raises accuracy on video. The ≥10 FPS target is met with the faster model format."
+     ],
+     "faculty": [
+      "Live real-time demo and the measured FPS and video accuracy"
+     ],
+     "github": [
+      "<code>src/vote.py</code>, <code>configs/bytetrack_custom.yaml</code>, <code>results/video_eval.csv</code>, <code>results/fps_pipeline.csv</code>"
+     ],
+     "papers": [],
+     "errors": [
+      {
+       "problem": "FPS drops when many cars are visible",
+       "fix": "OCR only for unstable tracks and only every 3rd frame. Smaller imgsz (480). OpenVINO on CPU."
+      },
+      {
+       "problem": "Phone stream lags by seconds",
+       "fix": "Lower the resolution in the IP Webcam app (e.g. 1280×720). Read frames in a separate thread and always use the newest frame."
+      },
+      {
+       "problem": "Same car gets a new track ID",
+       "fix": "Copy <code>bytetrack.yaml</code> into <code>configs/</code>, raise <code>track_buffer</code> (e.g. 60), and pass the new file."
+      }
+     ],
+     "tips": [
+      "Show the FPS and the number of tracked plates in the corner. Faculty like seeing the system's state."
+     ],
+     "warnings": [
+      "Test the phone connection on the presentation Wi-Fi in advance. University networks sometimes block devices from talking to each other. Carry a pocket router or use a phone hotspot."
+     ]
+    },
+    {
+     "id": "m4-w6",
+     "member": "m4",
+     "week": 6,
+     "phase": "Evaluation, app & report draft",
+     "title": "Final app and report assembly",
+     "handoff": null,
+     "goal": "A polished app and a complete report draft that the supervisor can read.",
+     "timePlan": [
+      "Day 1: Gradio final (image tab + video tab), end-to-end tables.",
+      "Day 2: write Introduction, Related Work and System sections, and merge everyone's sections.",
+      "Half day: fix figures, tables and references so they're consistent."
+     ],
+     "steps": [
+      {
+       "id": "m4-w6-s1",
+       "html": "Gradio Blocks with two tabs: Image and Video (upload a clip, get the annotated video + plate list CSV)."
+      },
+      {
+       "id": "m4-w6-s2",
+       "html": "Final end-to-end table (test) and real-time table (videos, FPS)."
+      },
+      {
+       "id": "m4-w6-s3",
+       "html": "Write: Introduction (problem, contributions), Related Work (from the literature sheet, with one paragraph from each member), System Architecture (diagram), Real-time Design."
+      },
+      {
+       "id": "m4-w6-s4",
+       "html": "Assemble everyone's sections in Overleaf. Fix numbering, figure sizes and the reference list."
+      },
+      {
+       "id": "m4-w6-s5",
+       "html": "Send the draft to the supervisor on Monday."
+      }
+     ],
+     "code": [
+      {
+       "caption": "Make output videos playable in the browser",
+       "code": "ffmpeg -y -i out_mp4v.mp4 -vcodec libx264 -pix_fmt yuv420p out_h264.mp4"
+      }
+     ],
+     "show": [
+      "Final app (image and video), full report draft PDF"
+     ],
+     "expected": [
+      "A complete 6–8 page draft."
+     ],
+     "faculty": [
+      "Full draft report and the finished app"
+     ],
+     "github": [
+      "<code>app/gradio_app.py</code> final, <code>report/main.tex</code> assembled"
+     ],
+     "papers": [],
+     "errors": [
+      {
+       "problem": "Output video plays in VLC but not in Gradio or the browser",
+       "fix": "<code>mp4v</code> isn't browser-playable. Re-encode to H.264 with the ffmpeg command."
+      },
+      {
+       "problem": "Report goes over the page limit",
+       "fix": "Move extra tables to an appendix, and shrink figures to column width."
+      }
+     ],
+     "tips": [
+      "Contributions paragraph: (1) a cleaned, de-duplicated Bangladeshi plate dataset with an NSU real-world test set; (2) character-level OCR with format-aware correction; (3) a real-time tracking + voting system evaluated across devices."
+     ],
+     "warnings": [
+      "Every claim in the Introduction must have a number in Results that supports it."
+     ]
+    },
+    {
+     "id": "m4-w7",
+     "member": "m4",
+     "week": 7,
+     "phase": "Final report, demo & presentation",
+     "title": "Release v1.0, demo setup, rehearsal",
+     "handoff": null,
+     "goal": "A demo that cannot fail, and a repository anyone can run.",
+     "timePlan": [
+      "Day 1: release v1.0, test it on a fresh environment, set up the demo laptop.",
+      "Day 2: lead two full rehearsals and the Q&amp;A practice."
+     ],
+     "steps": [
+      {
+       "id": "m4-w7-s1",
+       "html": "README: demo GIF, install steps, run commands, results table, team and supervisor."
+      },
+      {
+       "id": "m4-w7-s2",
+       "html": "GitHub Release <code>v1.0</code>: weights as release assets (up to 2 GB per file)."
+      },
+      {
+       "id": "m4-w7-s3",
+       "html": "Fresh-install test: new venv → <code>pip install -r requirements.txt</code> → the demo runs. Do this <b>2 days before</b>."
+      },
+      {
+       "id": "m4-w7-s4",
+       "html": "Demo laptop works offline: weights, fonts and EasyOCR models are local, and nothing downloads at start."
+      },
+      {
+       "id": "m4-w7-s5",
+       "html": "Run order: slides → live webcam → phone video → Gradio → backup video if needed."
+      },
+      {
+       "id": "m4-w7-s6",
+       "html": "Lead two rehearsals with a timer. Practise the likely questions."
+      }
+     ],
+     "code": [
+      {
+       "caption": "Fresh environment test",
+       "code": "python -m venv .venv\n.venv\\Scripts\\activate\npip install -r requirements.txt\npython -m src.pipeline --source videos/clip01_gate_day.mp4 --det weights/det.pt --ocr weights/char.pt"
+      }
+     ],
+     "show": [
+      "Final presentation and live demo"
+     ],
+     "expected": [
+      "A calm demo day."
+     ],
+     "faculty": [
+      "Final presentation, live demo, report and GitHub link"
+     ],
+     "github": [
+      "Release <code>v1.0</code>, final README, <code>docs/weekly/week-07.md</code>"
+     ],
+     "papers": [],
+     "errors": [
+      {
+       "problem": "Demo laptop missing a package or different version",
+       "fix": "That's what the fresh-venv test is for. Fix requirements.txt."
+      },
+      {
+       "problem": "Webcam blocked",
+       "fix": "Windows Settings → Privacy &amp; security → Camera → allow desktop apps."
+      }
+     ],
+     "tips": [
+      "Keep the laptop charger, a USB webcam, the phone hotspot and the backup video on a USB stick in one bag."
+     ],
+     "warnings": [
+      "Don't update packages or Windows on the demo laptop in the final week."
+     ]
+    }
+   ]
+  }
+ ],
+ "matrix": [
+  {
+   "week": 1,
+   "phase": "Setup & literature",
+   "tasks": {
+    "m1": "Download every dataset and build the inventory",
+    "m2": "GPU setup and YOLO smoke test",
+    "m3": "Plate format, vocabulary, first EasyOCR try",
+    "m4": "Repo, Drive, Overleaf, Gantt, system diagram"
+   },
+   "teamShows": "Literature table (12 papers), dataset inventory, system diagram, Gantt chart, repo live"
+  },
+  {
+   "week": 2,
+   "phase": "Dataset v1 & baselines",
+   "tasks": {
+    "m1": "Clean, de-duplicate and split: release dataset v1",
+    "m2": "Baseline YOLOv8n on dataset v1",
+    "m3": "Crop script, plate text labels, EasyOCR baseline",
+    "m4": "Pipeline skeleton: video in, boxes and Bangla text out"
+   },
+   "teamShows": "Dataset v1 released, first detection mAP, EasyOCR baseline, video skeleton running"
+  },
+  {
+   "week": 3,
+   "phase": "Detector comparison & character data",
+   "tasks": {
+    "m1": "Character-level annotation (with M3)",
+    "m2": "Compare 5 detectors fairly",
+    "m3": "Character classes, first character-YOLO, decoder",
+    "m4": "End-to-end v0 with tracking"
+   },
+   "teamShows": "5-detector comparison table, character class list, first character model, end-to-end v0"
+  },
+  {
+   "week": 4,
+   "phase": "OCR model & pipeline v1",
+   "tasks": {
+    "m1": "Finish labels, quality check, synthetic plates, NSU test set",
+    "m2": "Final detector, error analysis, ONNX export",
+    "m3": "Character-YOLO v2, post-processing, OCR comparison",
+    "m4": "Pipeline v1, end-to-end evaluation, Gradio v0"
+   },
+   "teamShows": "Final detector, OCR comparison table, pipeline v1 on images, Gradio v0 (mid-point review)"
+  },
+  {
+   "week": 5,
+   "phase": "Real-time video & speed",
+   "tasks": {
+    "m1": "Video test set and evaluation protocol",
+    "m2": "Speed: ONNX, OpenVINO, TensorRT benchmark",
+    "m3": "OCR robustness: night, blur, enhancement",
+    "m4": "Real-time: voting, phone camera, FPS"
+   },
+   "teamShows": "Live webcam/phone demo with FPS, speed benchmark, OCR robustness, video test set"
+  },
+  {
+   "week": 6,
+   "phase": "Evaluation, app & report draft",
+   "tasks": {
+    "m1": "Dataset section, figures and the error gallery",
+    "m2": "Detection ablations and report section",
+    "m3": "Character confusions and OCR report section",
+    "m4": "Final app and report assembly"
+   },
+   "teamShows": "All final tables, ablations, error gallery, finished app, full report draft"
+  },
+  {
+   "week": 7,
+   "phase": "Final report, demo & presentation",
+   "tasks": {
+    "m1": "Proofread, references, DR form, data slides",
+    "m2": "Slides, backup demo video, clean code",
+    "m3": "Slides, README, limitations and future work",
+    "m4": "Release v1.0, demo setup, rehearsal"
+   },
+   "teamShows": "Final report, slides, live demo + backup video, GitHub release v1.0"
+  }
+ ],
+ "guides": [
+  {
+   "title": "Weekly rhythm",
+   "items": [
+    "<b>Tuesday</b>: progress meeting with the faculty. In the evening, a 15-minute team sync, and move cards on the board.",
+    "<b>Wed–Sat</b>: main work (your 1.5–2.5 days). Long trainings run overnight.",
+    "<b>Saturday night</b>: hand-offs due (datasets and models other members need).",
+    "<b>Sun–Mon</b>: finish, collect numbers, write your part of the weekly report.",
+    "<b>Monday 9 pm</b>: push to your branch, open a Pull Request, add your slide to the shared deck."
+   ],
+   "note": "Daily: one message in the group chat: <b>Done / Next / Blocked</b>. Blocked for more than one day → tell the team leader at once.",
+   "code": null
+  },
+  {
+   "title": "How to read a paper (3 passes)",
+   "items": [
+    "<b>Pass 1 (15 min)</b>: title, abstract, figures, tables, conclusion. Can you say the problem, method and result in 3 lines?",
+    "<b>Pass 2 (60–90 min)</b>: method, dataset, experiment setup, results tables. Skip heavy maths. Highlight every number.",
+    "<b>Pass 3 (key papers only: #2, #23, #1, #11)</b>: read until you could rebuild the method."
+   ],
+   "note": "Literature-sheet columns: Paper · Year · Venue · Dataset (size, public?) · Detector · OCR method · Metrics (mAP / Acc / CER / FPS + hardware) · Code? · Limitation · How it helps us.",
+   "code": {
+    "caption": "docs/lit/<member>.md note template",
+    "code": "## #23 Do We Train on Test Data? (2023)\nProblem:   ...\nMethod:    ...\nData:      ... (size, public?)\nResults:   ... (numbers + page number)\nLimits:    ...\nFor us:    ...\nBibTeX key: laroca2023do"
+   }
+  },
+  {
+   "title": "GitHub workflow",
+   "items": [
+    "Branches: <code>m1-data</code>, <code>m2-detect</code>, <code>m3-ocr</code>, <code>m4-integration</code>. Only M4 merges into <code>main</code>.",
+    "Commit message: <code>m2: add detector comparison (week 3)</code>.",
+    "Monday 9 pm: Pull Request → M4 reviews → merge → tag <code>week-0N</code>.",
+    "Your commit history is proof of your contribution. Commit small and often.",
+    "<b>Never commit</b>: images, videos, datasets, <code>.pt</code>/<code>.onnx</code> weights, API keys. Data and weights go to Drive, and final weights to GitHub Releases."
+   ],
+   "note": "",
+   "code": null
+  },
+  {
+   "title": "Tuesday update format (≤ 10 minutes)",
+   "items": [
+    "<b>Team slide</b>: status vs Gantt (on track / slightly late / blocked).",
+    "<b>One slide per member</b> (2 min each): what I did (3 bullets) · my numbers (table or plot) · problem + how I fixed it · next week.",
+    "Always show at least one new number or figure. A failure with an explanation is fine.",
+    "End with your questions for the supervisor."
+   ],
+   "note": "",
+   "code": null
+  }
+ ],
+ "final": {
+  "checklist": [
+   {
+    "id": "fin-1",
+    "html": "Signed DR form copy attached to the report"
+   },
+   {
+    "id": "fin-2",
+    "html": "Numbers identical in report, slides and README"
+   },
+   {
+    "id": "fin-3",
+    "html": "Every dataset and paper cited, licenses respected"
+   },
+   {
+    "id": "fin-4",
+    "html": "Demo laptop tested offline in a fresh environment"
+   },
+   {
+    "id": "fin-5",
+    "html": "Backup demo video on laptop and USB stick"
+   },
+   {
+    "id": "fin-6",
+    "html": "GitHub release v1.0 with README and weights"
+   },
+   {
+    "id": "fin-7",
+    "html": "Two full rehearsals with a timer"
+   }
+  ],
+  "qa": [
+   {
+    "q": "Why YOLO and not Faster R-CNN?",
+    "a": "Real-time need: one-stage detectors are much faster at similar accuracy for one class. Show M2's speed table."
+   },
+   {
+    "q": "Why character detection instead of EasyOCR or Tesseract?",
+    "a": "Two-line plates and a closed vocabulary. Show M3's comparison table."
+   },
+   {
+    "q": "How did you avoid data leakage?",
+    "a": "Near-duplicate grouping and group split (#23), and a separate NSU test set."
+   },
+   {
+    "q": "What is your own contribution?",
+    "a": "Cleaned dataset + NSU test set, character-level OCR with format-aware correction, real-time tracking + voting evaluated on real videos."
+   },
+   {
+    "q": "Does it run without a GPU?",
+    "a": "Show the CPU FPS with OpenVINO/ONNX."
+   },
+   {
+    "q": "What fails?",
+    "a": "Show the error gallery: night, blur, rare districts, non-standard plates."
+   }
+  ]
+ }
+}
