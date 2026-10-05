@@ -19,13 +19,15 @@ const NAV = [
 
 const TITLES = { '/': 'Home', '/my-work': 'My Work', '/progress': 'Progress', '/chat': 'Weekly Chat', '/login': 'Log in', '/account': 'Account' };
 
+// Light by default. Only a theme the person picks with the toggle is remembered ('theme-choice').
 function useTheme() {
-  const [theme, setTheme] = useLocalState('theme', 'dark');
+  const [choice, setChoice] = useLocalState('theme-choice', null);
+  const theme = choice === 'dark' ? 'dark' : 'light';
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'light' ? '#f4f5fb' : '#12163a');
   }, [theme]);
-  return [theme, () => setTheme(theme === 'light' ? 'dark' : 'light')];
+  return [theme, () => setChoice(theme === 'light' ? 'dark' : 'light')];
 }
 
 function ChatBadge({ mentions, unread }) {

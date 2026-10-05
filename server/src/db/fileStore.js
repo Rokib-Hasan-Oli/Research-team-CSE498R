@@ -1,11 +1,15 @@
 // Local JSON-file storage with the same methods as mongoStore.js.
 // Used only when MONGODB_URI is empty, so the app runs before the Atlas database is connected.
-import { existsSync, mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs';
-import { dirname } from 'node:path';
+import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+
+const DEFAULT_BYTES = 500;
 
 export function createFileStore(file) {
   mkdirSync(dirname(file), { recursive: true });
-  let data = { users: [], progress: [], messages: [] };
+  // Attachment pieces are kept as files next to db.json: data/files/<fileId>/<n>.bin
+  const filesDir = join(dirname(file), 'files');
+  let data = { users: [], progress: [], messages: [], files: [] };
   let mtime = 0;
 
   // Reload if another process (e.g. the reset-password script) changed the file.
@@ -14,6 +18,7 @@ export function createFileStore(file) {
     const m = statSync(file).mtimeMs;
     if (m !== mtime) {
       data = JSON.parse(readFileSync(file, 'utf8'));
+      data.files ||= [];
       mtime = m;
     }
   }
@@ -76,8 +81,33 @@ export function createFileStore(file) {
     },
 
     messages: {
-      async list(week, limit) {
-        return clone(data.messages.filter((m) => m.week === week).slice(-limit));
+      async list({ week, limit, before, pinned }) {
+        const rows = data.messages.filter(
+          (m) => (!week || m.week === week) && (!pinned || m.pinned) && (!before || new Date(m.createdAt) < new Date(before)),
+        );
+        return clone(rows.slice(-limit));
+      },
+      async usage() {
+        const out = { total: 0, count: 0, pinned: 0, pinnedCount: 0 };
+        for (const m of data.messages) {
+          const b = m.bytes ?? DEFAULT_BYTES;
+          out.total += b;
+          out.count += 1;
+          if (m.pinned) {
+            out.pinned += b;
+            out.pinnedCount += 1;
+          }
+        }
+        return out;
+      },
+      async oldest(limit, { pinned, olderThan }) {
+        const rows = data.messages.filter((m) => !!m.pinned === !!pinned && new Date(m.createdAt) < olderThan);
+        return clone(rows.slice(0, limit));
+      },
+      async removeMany(ids) {
+        const set = new Set(ids);
+        data.messages = data.messages.filter((m) => !set.has(m._id));
+        save();
       },
       async summary() {
         const byWeek = new Map();
@@ -113,9 +143,43 @@ export function createFileStore(file) {
         save();
       },
     },
+
+    files: {
+      async create(meta) {
+        data.files.push({ ...structuredClone(meta), createdAt: meta.createdAt.toISOString() });
+        save();
+      },
+      get: async (id) => clone(data.files.find((f) => f._id === id)),
+      async update(id, patch) {
+        const f = data.files.find((x) => x._id === id);
+        if (f) {
+          Object.assign(f, structuredClone(patch));
+          save();
+        }
+      },
+      async putChunk(id, n, buf) {
+        mkdirSync(join(filesDir, id), { recursive: true });
+        writeFileSync(join(filesDir, id, `${n}.bin`), buf);
+      },
+      async getChunk(id, n) {
+        const p = join(filesDir, id, `${n}.bin`);
+        return existsSync(p) ? readFileSync(p) : null;
+      },
+      async chunkSizes(id) {
+        const dir = join(filesDir, id);
+        if (!existsSync(dir)) return [];
+        return readdirSync(dir).map((name) => ({ n: Number(name.split('.')[0]), size: statSync(join(dir, name)).size }));
+      },
+      async remove(id) {
+        rmSync(join(filesDir, id), { recursive: true, force: true });
+        data.files = data.files.filter((f) => f._id !== id);
+        save();
+      },
+      unattached: async (before) => clone(data.files.filter((f) => !f.messageId && new Date(f.createdAt) < before)),
+    },
   };
 
-  for (const ns of ['users', 'progress', 'messages']) {
+  for (const ns of ['users', 'progress', 'messages', 'files']) {
     for (const [name, fn] of Object.entries(store[ns])) {
       store[ns][name] = (...args) => {
         sync();

@@ -3049,3 +3049,238 @@ button.step-btn:hover {
   color: var(--accent-2);
   border-color: var(--accent);
 }
+
+/* ============ Chat: all weeks, pins, files, storage ============ */
+.wk-tag {
+  padding: 0 6px;
+  border-radius: 6px;
+  background: var(--surface-3);
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 800;
+}
+.pinned-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  color: var(--warn);
+  font-weight: 700;
+}
+.bubble.is-pinned {
+  border-color: color-mix(in srgb, var(--warn) 60%, transparent);
+}
+.msg.mine .bubble.is-pinned {
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--warn) 70%, transparent);
+}
+.filter .count.pin {
+  background: var(--warn);
+  color: #1a1300;
+}
+.load-older {
+  align-self: center;
+  margin: 2px 0 10px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--line-2);
+  background: var(--surface-2);
+  color: var(--muted);
+  font-size: 12.5px;
+  font-weight: 700;
+}
+.load-older:hover {
+  color: var(--fg);
+}
+.storage-alert {
+  display: flex;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--warn) 14%, transparent);
+  border: 1px solid color-mix(in srgb, var(--warn) 40%, transparent);
+  font-size: 13px;
+}
+.storage-alert > svg {
+  flex: none;
+  color: var(--warn);
+  margin-top: 2px;
+}
+.storage-alert b {
+  display: block;
+}
+.storage-alert .row-btns {
+  margin-top: 8px;
+}
+.att-img {
+  position: relative;
+  margin: 2px 0 6px;
+  max-width: 320px;
+}
+.att-img img {
+  display: block;
+  max-width: 100%;
+  max-height: 260px;
+  border-radius: 12px;
+  object-fit: cover;
+}
+.att-dl {
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  border: 0;
+  background: rgba(0, 0, 0, 0.55);
+  color: #fff;
+}
+.att-file {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  min-width: 220px;
+  margin: 2px 0 6px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: rgba(0, 0, 0, 0.12);
+}
+.att-icon {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: var(--accent-soft);
+  color: var(--accent-2);
+  flex: none;
+}
+.msg.mine .att-icon {
+  background: rgba(255, 255, 255, 0.2);
+  color: #fff;
+}
+.att-name {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.att-name b {
+  font-size: 13.5px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.att-name small {
+  opacity: 0.75;
+  font-size: 12px;
+}
+.att-dl-btn {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  border: 0;
+  background: var(--surface-3);
+  color: var(--fg);
+  flex: none;
+}
+.msg.mine .att-dl-btn {
+  background: rgba(255, 255, 255, 0.22);
+  color: #fff;
+}
+.spinner.sm {
+  width: 14px;
+  height: 14px;
+  border-width: 2px;
+}
+.attach-chip {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: var(--surface-2);
+  border: 1px solid var(--line-2);
+}
+.attach-chip > svg {
+  color: var(--accent-2);
+  flex: none;
+}
+.attach-name {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.attach-name b {
+  font-size: 13.5px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.attach-name small {
+  color: var(--muted);
+  font-size: 12px;
+}
+.upload-bar {
+  height: 4px;
+  border-radius: 999px;
+  background: var(--track);
+  overflow: hidden;
+}
+.upload-bar i {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  transition: width 0.3s ease;
+}
+.composer-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.composer-top .tag-pick {
+  flex: 1;
+  min-width: 0;
+}
+.post-week {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--muted);
+}
+.post-week select {
+  width: auto;
+  padding: 4px 8px;
+  border-radius: 9px;
+  font-size: 12.5px;
+  font-weight: 700;
+}
+.composer-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  min-height: 16px;
+}
+.storage-use {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--muted);
+  font-size: 11.5px;
+  white-space: nowrap;
+}
+@media (max-width: 640px) {
+  .composer-row .at-btn {
+    width: 40px;
+    height: 46px;
+  }
+}

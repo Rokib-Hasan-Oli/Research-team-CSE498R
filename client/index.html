@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#12163a" />
+    <meta name="theme-color" content="#f4f5fb" />
     <meta name="description" content="498R Bangla License Plate Recognition team: plan, weekly tasks, progress and chat." />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
@@ -21,9 +21,10 @@
     <title>498R Team</title>
     <script>
       try {
-        var t = localStorage.getItem('theme');
-        if (t) document.documentElement.dataset.theme = t;
-      } catch (e) {}
+        document.documentElement.dataset.theme = JSON.parse(localStorage.getItem('theme-choice')) === 'dark' ? 'dark' : 'light';
+      } catch (e) {
+        document.documentElement.dataset.theme = 'light';
+      }
     </script>
   </head>
   <body>

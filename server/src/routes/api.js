@@ -1,8 +1,18 @@
 import bcrypt from 'bcryptjs';
 import crypto from 'node:crypto';
-import { Router } from 'express';
+import express, { Router } from 'express';
 import { WEEK_COUNT } from '../../../shared/weeks.js';
 import { publicUser, rateLimiter, requireAuth, signToken } from '../auth.js';
+import {
+  CHUNK_BYTES,
+  enforceLimit,
+  HARD_LIMIT_BYTES,
+  MAX_FILE_BYTES,
+  messageBytes,
+  removeMessages,
+  removeUnattachedFiles,
+  storageStatus,
+} from '../chatStorage.js';
 import { passwordError } from '../config.js';
 import { DEFAULT_PASSWORD } from '../members.js';
 import { finalIds, stepIndex, TEAM_ID } from '../workbook.js';
@@ -148,16 +158,21 @@ export function apiRouter(store) {
         userId: m.userId,
         name: m.name,
         member: m.member,
-        text: m.text.slice(0, 160),
+        text: (m.text || m.attachment?.name || '').slice(0, 160),
         createdAt: m.createdAt,
       })),
     });
   });
 
+  // ?week=3 for one week, no week (or week=all) for every week. ?before=<ISO time> loads older messages.
   r.get('/chat', auth, async (req, res) => {
-    const week = Number(req.query.week);
-    if (!validWeek(week)) return bad(res, 'Unknown week');
-    res.json({ messages: await store.messages.list(week, 300) });
+    const all = !req.query.week || req.query.week === 'all';
+    const week = all ? null : Number(req.query.week);
+    if (!all && !validWeek(week)) return bad(res, 'Unknown week');
+    const before = req.query.before && !Number.isNaN(Date.parse(req.query.before)) ? req.query.before : null;
+    const limit = Math.min(200, Math.max(1, Number(req.query.limit) || 150));
+    const pinned = req.query.pinned === '1';
+    res.json({ messages: await store.messages.list({ week, limit, before, pinned }) });
   });
 
   r.post('/chat', auth, async (req, res) => {
@@ -165,12 +180,22 @@ export function apiRouter(store) {
     const text = String(req.body?.text || '').trim();
     const tag = TAGS.has(req.body?.tag) ? req.body.tag : 'general';
     if (!validWeek(week)) return bad(res, 'Unknown week');
-    if (!text) return bad(res, 'Message is empty');
     if (text.length > MESSAGE_MAX) return bad(res, `Keep messages under ${MESSAGE_MAX} characters`);
+
+    let attachment = null;
+    if (req.body?.attachment) {
+      const file = await store.files.get(String(req.body.attachment));
+      if (!file || file.userId !== req.user._id) return bad(res, 'Attachment not found');
+      if (!file.complete) return bad(res, 'The file has not finished uploading');
+      if (file.messageId) return bad(res, 'That file is already attached to a message');
+      attachment = { id: file._id, name: file.name, type: file.type, size: file.size };
+    }
+    if (!text && !attachment) return bad(res, 'Message is empty');
+
     let replyTo = null;
     if (req.body?.replyTo) {
       const parent = await store.messages.get(String(req.body.replyTo));
-      if (parent) replyTo = { id: parent._id, name: parent.name, text: parent.text.slice(0, 140) };
+      if (parent) replyTo = { id: parent._id, name: parent.name, text: (parent.text || parent.attachment?.name || '').slice(0, 140) };
     }
     const { mentions, mentionAll } = findMentions(text, await store.users.list(), req.user._id);
     const msg = {
@@ -184,11 +209,16 @@ export function apiRouter(store) {
       replyTo,
       mentions,
       mentionAll,
+      attachment,
       likes: [],
       resolved: false,
+      pinned: false,
+      bytes: messageBytes(text, attachment),
       createdAt: new Date(),
     };
     await store.messages.add(msg);
+    if (attachment) await store.files.update(attachment.id, { messageId: msg._id });
+    await enforceLimit(store);
     res.status(201).json({ message: msg });
   });
 
@@ -210,12 +240,111 @@ export function apiRouter(store) {
     res.json({ resolved });
   });
 
+  // Anyone can pin. Unpinning: whoever pinned it, the author, or the team leader.
+  r.post('/chat/:id/pin', auth, async (req, res) => {
+    const msg = await store.messages.get(req.params.id);
+    if (!msg) return bad(res, 'Message not found', 404);
+    if (msg.pinned) {
+      const allowed = msg.pinnedBy?.id === req.user._id || msg.userId === req.user._id || publicUser(req.user).isLeader;
+      if (!allowed) return bad(res, `Only ${msg.pinnedBy?.name || 'the person who pinned it'} or the team leader can unpin this`, 403);
+      await store.messages.update(msg._id, { pinned: false, pinnedBy: null, pinnedAt: null });
+      return res.json({ pinned: false, pinnedBy: null });
+    }
+    const pinnedBy = { id: req.user._id, name: req.user.name };
+    await store.messages.update(msg._id, { pinned: true, pinnedBy, pinnedAt: new Date() });
+    res.json({ pinned: true, pinnedBy });
+  });
+
+  // Authors delete their own messages. Pinned messages: only the team leader, and only with ?confirm=pinned.
   r.delete('/chat/:id', auth, async (req, res) => {
     const msg = await store.messages.get(req.params.id);
     if (!msg) return bad(res, 'Message not found', 404);
-    if (msg.userId !== req.user._id) return bad(res, 'You can only delete your own messages', 403);
-    await store.messages.remove(msg._id);
+    const leader = publicUser(req.user).isLeader;
+    if (msg.pinned) {
+      if (!leader) return bad(res, 'Pinned messages can only be deleted by the team leader', 403);
+      if (req.query.confirm !== 'pinned') return bad(res, 'This message is pinned. Confirm to delete it.', 409);
+    } else if (msg.userId !== req.user._id && !leader) {
+      return bad(res, 'You can only delete your own messages', 403);
+    }
+    await removeMessages(store, [msg]);
     res.json({ ok: true });
+  });
+
+  r.get('/chat/storage', auth, async (req, res) => {
+    res.json(await storageStatus(store));
+  });
+
+  // The team leader answers the "storage is full" question: also remove the oldest pinned messages.
+  r.post('/chat/cleanup', auth, async (req, res) => {
+    if (!publicUser(req.user).isLeader) return bad(res, 'Only the team leader can do this', 403);
+    const result = await enforceLimit(store, { includePinned: !!req.body?.includePinned });
+    res.json({ ...result, status: await storageStatus(store) });
+  });
+
+  // ---------- Chat attachments (max 15 MB, uploaded in 3 MB pieces) ----------
+
+  r.post('/files', auth, async (req, res) => {
+    const size = Number(req.body?.size);
+    const name = String(req.body?.name || 'file').split(/[\\/]/).pop().slice(0, 120) || 'file';
+    const type = String(req.body?.type || 'application/octet-stream').slice(0, 100);
+    if (!Number.isInteger(size) || size <= 0) return bad(res, 'The file is empty');
+    if (size > MAX_FILE_BYTES) return bad(res, 'Files can be at most 15 MB', 413);
+    await removeUnattachedFiles(store);
+    const { total } = await store.messages.usage();
+    if (total + size > HARD_LIMIT_BYTES) {
+      return bad(res, 'Chat storage is full. Ask the team leader to remove old pinned messages first.', 507);
+    }
+    const file = {
+      _id: crypto.randomUUID(),
+      userId: req.user._id,
+      name,
+      type,
+      size,
+      chunkSize: CHUNK_BYTES,
+      chunkCount: Math.ceil(size / CHUNK_BYTES),
+      complete: false,
+      messageId: null,
+      createdAt: new Date(),
+    };
+    await store.files.create(file);
+    res.status(201).json({ id: file._id, chunkSize: file.chunkSize, chunkCount: file.chunkCount });
+  });
+
+  r.put('/files/:id/chunks/:n', auth, express.raw({ type: () => true, limit: '4mb' }), async (req, res) => {
+    const file = await store.files.get(req.params.id);
+    const n = Number(req.params.n);
+    if (!file || file.userId !== req.user._id) return bad(res, 'Upload not found', 404);
+    if (file.complete) return bad(res, 'Upload already finished');
+    if (!Number.isInteger(n) || n < 0 || n >= file.chunkCount) return bad(res, 'Bad piece number');
+    const buf = Buffer.isBuffer(req.body) ? req.body : Buffer.alloc(0);
+    const expected = n === file.chunkCount - 1 ? file.size - n * file.chunkSize : file.chunkSize;
+    if (buf.length !== expected) return bad(res, 'Piece has the wrong size. Try the upload again.');
+    await store.files.putChunk(file._id, n, buf);
+    res.json({ ok: true });
+  });
+
+  r.post('/files/:id/complete', auth, async (req, res) => {
+    const file = await store.files.get(req.params.id);
+    if (!file || file.userId !== req.user._id) return bad(res, 'Upload not found', 404);
+    const pieces = await store.files.chunkSizes(file._id);
+    const received = new Set(pieces.map((p) => p.n));
+    const bytes = pieces.reduce((s, p) => s + p.size, 0);
+    if (received.size !== file.chunkCount || bytes !== file.size) return bad(res, 'Some parts are missing. Try the upload again.');
+    await store.files.update(file._id, { complete: true });
+    res.json({ file: { id: file._id, name: file.name, type: file.type, size: file.size } });
+  });
+
+  r.get('/files/:id', auth, async (req, res) => {
+    const file = await store.files.get(req.params.id);
+    if (!file || !file.complete) return bad(res, 'File not found', 404);
+    res.json({ id: file._id, name: file.name, type: file.type, size: file.size, chunkCount: file.chunkCount });
+  });
+
+  r.get('/files/:id/chunks/:n', auth, async (req, res) => {
+    const buf = await store.files.getChunk(req.params.id, Number(req.params.n));
+    if (!buf) return bad(res, 'File not found', 404);
+    res.set({ 'Content-Type': 'application/octet-stream', 'Cache-Control': 'private, max-age=86400' });
+    res.end(buf);
   });
 
   r.use((req, res) => bad(res, 'Not found', 404));
