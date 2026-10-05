@@ -45,15 +45,15 @@ Follow the step-by-step beginner guide: **[MONGODB_SETUP.md](MONGODB_SETUP.md)**
 
 ## 3. Put it online
 
-The server also hosts the built website, so you only need **one** Node web service (Render, Railway, a VPS, …):
+**Vercel (free):** follow **[VERCEL_DEPLOY.md](VERCEL_DEPLOY.md)**. The project is ready for it: `vercel.json` builds the website and sends `/api/*` to the serverless function in `api/index.js`. Set `MONGODB_URI` and `JWT_SECRET` in Vercel's Environment Variables.
+
+**Any Node host** (Render, Railway, a VPS): one web service is enough, because the server also hosts the built website.
 
 | Setting | Value |
 |---|---|
 | Build command | `npm install && npm run build` |
 | Start command | `npm start` |
 | Environment | `MONGODB_URI`, `JWT_SECRET`, optionally `LEADER_ID`, `DEFAULT_PASSWORD`, `NODE_ENV=production` |
-
-If you host the website and the API on different domains, build the client with `VITE_API_URL=https://your-api.example.com`.
 
 ## Useful commands
 
@@ -80,7 +80,9 @@ Tick IDs (like `m1-w2-s3`) come from the workbook, so keep step order stable onc
 client/          React (Vite) website
   src/pages/     Home, MyWork, Progress, Chat, Account, Login, PlanWeek
   src/components Layout (sidebar + phone menu), week blocks, stand-up sheet
+api/index.js     Vercel serverless entry (wraps the Express app)
 server/          Express API
+  src/app.js     the Express app (shared by the Node server and Vercel)
   src/routes/    login, password, progress, chat
   src/db/        MongoDB store + local file store (same methods)
   src/members.js team accounts

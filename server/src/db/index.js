@@ -14,10 +14,14 @@ export async function createStore() {
       console.log(`[db] Connected to MongoDB (database "${DB_NAME}")`);
       return store;
     } catch (err) {
-      console.error(`[db] Could not connect to MongoDB: ${err.message}`);
-      console.error('[db] Check MONGODB_URI in server/.env, the database user/password, and Atlas > Network Access (allow your IP or 0.0.0.0/0).');
-      process.exit(1);
+      throw new Error(
+        `Could not connect to MongoDB: ${err.message}. Check MONGODB_URI, the database user/password, and Atlas > Network Access (allow your IP or 0.0.0.0/0).`,
+      );
     }
+  }
+  // Vercel functions have no lasting disk, so the local file store would lose data.
+  if (process.env.VERCEL) {
+    throw new Error('MONGODB_URI is not set. Add it in Vercel > Project > Settings > Environment Variables, then redeploy.');
   }
   console.warn(`[db] MONGODB_URI is empty: using local file storage at ${DATA_FILE}`);
   return createFileStore(DATA_FILE);

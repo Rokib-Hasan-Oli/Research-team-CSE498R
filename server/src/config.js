@@ -10,6 +10,8 @@ export const IS_PROD = process.env.NODE_ENV === 'production';
 function jwtSecret() {
   const s = process.env.JWT_SECRET;
   if (s && s !== 'change-me-to-a-long-random-string') return s;
+  // Vercel runs many short-lived copies of the API; they must share one secret (createApp reports this).
+  if (process.env.VERCEL) return '';
   if (IS_PROD) {
     console.warn('[config] JWT_SECRET is not set. Using a random secret: everyone is logged out on every restart.');
     return crypto.randomBytes(32).toString('hex');

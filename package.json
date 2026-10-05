@@ -1,6 +1,7 @@
 {
   "name": "research-team-web",
   "private": true,
+  "type": "module",
   "description": "498R Bangla LPR team workbook: plan, my work, progress and weekly chat",
   "workspaces": [
     "client",

@@ -1,7 +1,8 @@
 import { MongoClient } from 'mongodb';
 
 export async function createMongoStore(uri, dbName) {
-  const client = new MongoClient(uri, { serverSelectionTimeoutMS: 10000 });
+  // A small pool: on Vercel each running copy of the API opens its own connections.
+  const client = new MongoClient(uri, { serverSelectionTimeoutMS: 10000, maxPoolSize: 10 });
   await client.connect();
   const db = client.db(dbName);
   const users = db.collection('users');
