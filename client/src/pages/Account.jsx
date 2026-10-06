@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { KeyRound, LogOut, RotateCcw, Smartphone, UserRound } from 'lucide-react';
 import NameForm from '../components/NameForm.jsx';
+import NotifySettings from '../components/NotifySettings.jsx';
 import { Avatar, Card, CardTitle } from '../components/ui.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useTeam } from '../context/TeamContext.jsx';
@@ -130,6 +131,7 @@ export default function Account() {
         </div>
         <Avatar name={user.name} member={user.member} size={72} />
       </section>
+      <NotifySettings />
       <PasswordForm />
       <NameCard />
       {user.isLeader && <LeaderReset />}

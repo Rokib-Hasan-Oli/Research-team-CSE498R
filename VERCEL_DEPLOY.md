@@ -64,6 +64,8 @@ Time needed: about 15 minutes. Cost: free (Vercel **Hobby** plan).
    | `JWT_SECRET` | a long random text. Make one with `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"` |
    | `DB_NAME` | `research_team_web` (optional, this is the default) |
    | `LEADER_ID` | `m1` or the team leader's login ID (optional) |
+| `VAPID_PUBLIC_KEY` | push key for chat notifications: copy it from `server/.env` |
+| `VAPID_PRIVATE_KEY` | push key for chat notifications: copy it from `server/.env` (keep it secret) |
    | `DEFAULT_PASSWORD` | first-login password, 2–10 characters (optional) |
 
    Paste values without quotes and without spaces at the ends.

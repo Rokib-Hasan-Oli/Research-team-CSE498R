@@ -9,7 +9,7 @@ export function createFileStore(file) {
   mkdirSync(dirname(file), { recursive: true });
   // Attachment pieces are kept as files next to db.json: data/files/<fileId>/<n>.bin
   const filesDir = join(dirname(file), 'files');
-  let data = { users: [], progress: [], messages: [], files: [], tasks: [], board: [], meta: [] };
+  let data = { users: [], progress: [], messages: [], files: [], tasks: [], board: [], meta: [], push: [] };
   let mtime = 0;
 
   // Reload if another process (e.g. the reset-password script) changed the file.
@@ -18,7 +18,7 @@ export function createFileStore(file) {
     const m = statSync(file).mtimeMs;
     if (m !== mtime) {
       data = JSON.parse(readFileSync(file, 'utf8'));
-      for (const k of ['files', 'tasks', 'board', 'meta']) data[k] ||= [];
+      for (const k of ['files', 'tasks', 'board', 'meta', 'push']) data[k] ||= [];
       mtime = m;
     }
   }
@@ -170,6 +170,18 @@ export function createFileStore(file) {
     },
 
     tasks: simpleCollection('tasks'),
+    push: {
+      list: async () => clone(data.push),
+      async save(doc) {
+        data.push = data.push.filter((d) => d._id !== doc._id);
+        data.push.push(toStored(doc));
+        save();
+      },
+      async remove(id) {
+        data.push = data.push.filter((d) => d._id !== id);
+        save();
+      },
+    },
     board: {
       ...simpleCollection('board'),
       async addMany(items) {
@@ -229,7 +241,7 @@ export function createFileStore(file) {
     },
   };
 
-  for (const ns of ['users', 'progress', 'messages', 'files', 'tasks', 'board', 'meta']) {
+  for (const ns of ['users', 'progress', 'messages', 'files', 'tasks', 'board', 'meta', 'push']) {
     for (const [name, fn] of Object.entries(store[ns])) {
       store[ns][name] = (...args) => {
         sync();

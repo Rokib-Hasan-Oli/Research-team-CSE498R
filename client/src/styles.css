@@ -3758,3 +3758,268 @@ button.paper-slot.empty.mine:hover {
 .mc-papers .chip {
   margin-left: auto;
 }
+
+/* ============ Notifications ============ */
+.count-badge {
+  margin-left: auto;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  display: inline-grid;
+  place-items: center;
+  background: var(--danger);
+  color: #fff;
+  font-style: normal;
+  font-size: 11.5px;
+  font-weight: 800;
+  line-height: 1;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--danger) 22%, transparent);
+  animation: badge-in 0.25s ease;
+}
+.count-badge.is-mention {
+  background: var(--pink);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--pink) 25%, transparent);
+}
+@keyframes badge-in {
+  from {
+    transform: scale(0.4);
+  }
+}
+.bottom-nav .icon-wrap .count-badge {
+  position: absolute;
+  top: -7px;
+  right: -12px;
+  min-width: 18px;
+  height: 18px;
+  font-size: 10.5px;
+  box-shadow: 0 0 0 2px var(--bg-soft);
+}
+.toasts {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: min(360px, calc(100vw - 32px));
+}
+.toast {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 8px 10px 12px;
+  border-radius: 16px;
+  background: var(--surface);
+  border: 1px solid var(--line-2);
+  border-left: 4px solid var(--accent);
+  box-shadow: var(--shadow);
+  animation: toast-in 0.25s ease;
+}
+.toast.mention {
+  border-left-color: var(--pink);
+}
+.toast-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border: 0;
+  background: none;
+  padding: 0;
+  text-align: left;
+}
+.toast-main > span {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.toast-main b {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 14px;
+}
+.toast-main b small {
+  color: var(--muted);
+  font-weight: 700;
+}
+.toast-text {
+  font-size: 13px;
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@keyframes toast-in {
+  from {
+    transform: translateY(14px);
+    opacity: 0;
+  }
+}
+@media (max-width: 899px) {
+  .toasts {
+    right: 16px;
+    left: 16px;
+    width: auto;
+    top: calc(var(--top-h) + env(safe-area-inset-top) + 10px);
+    bottom: auto;
+  }
+}
+.notify-prompt {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: var(--accent-soft);
+  font-size: 13px;
+}
+.notify-prompt > svg {
+  color: var(--accent-2);
+  flex: none;
+}
+.notify-prompt span {
+  flex: 1;
+}
+.notify-state {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+  font-size: 14px;
+}
+
+/* ============ Week health bar ============ */
+.hp {
+  --hp: var(--ok);
+  margin: 2px 2px 0;
+  padding: 12px;
+  border-radius: 14px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+.hp-mid {
+  --hp: var(--warn);
+}
+.hp-low {
+  --hp: var(--danger);
+}
+.hp-charge {
+  --hp: var(--info);
+}
+.hp-done {
+  --hp: var(--muted);
+}
+.hp-top {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+  margin-bottom: 7px;
+}
+.hp-top span {
+  flex: 1;
+}
+.hp-top b {
+  color: var(--hp);
+  font-size: 12.5px;
+}
+.hp-icon {
+  color: var(--hp);
+  fill: color-mix(in srgb, var(--hp) 35%, transparent);
+}
+.hp-low .hp-icon {
+  animation: heartbeat 1s ease-in-out infinite;
+}
+@keyframes heartbeat {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  15% {
+    transform: scale(1.25);
+  }
+  30% {
+    transform: scale(1);
+  }
+  45% {
+    transform: scale(1.18);
+  }
+}
+.hp-bar {
+  position: relative;
+  height: 14px;
+  border-radius: 7px;
+  background: var(--track);
+  overflow: hidden;
+  box-shadow: inset 0 0 0 1px var(--line-2);
+}
+.hp-bar i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: inherit;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--hp) 70%, #fff) 0%, var(--hp) 55%, color-mix(in srgb, var(--hp) 80%, #000) 100%);
+  transition: width 1s linear, background 0.4s ease;
+}
+/* segment lines, like a game health bar: one segment per half day */
+.hp-bar::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(90deg, transparent 0, transparent calc(100% / 14 - 2px), color-mix(in srgb, var(--surface) 85%, transparent) calc(100% / 14 - 2px), color-mix(in srgb, var(--surface) 85%, transparent) calc(100% / 14));
+  pointer-events: none;
+}
+.hp-charge .hp-bar i {
+  background-size: 28px 100%;
+  background-image: linear-gradient(135deg, rgba(255, 255, 255, 0.25) 25%, transparent 25%, transparent 50%, rgba(255, 255, 255, 0.25) 50%, rgba(255, 255, 255, 0.25) 75%, transparent 75%),
+    linear-gradient(180deg, color-mix(in srgb, var(--hp) 70%, #fff), var(--hp));
+  animation: charge-stripes 1.2s linear infinite;
+}
+@keyframes charge-stripes {
+  to {
+    background-position: 28px 0, 0 0;
+  }
+}
+.hp-time {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 8px;
+  font-size: 11px;
+  color: var(--muted);
+  font-weight: 700;
+}
+.hp-time b {
+  font-size: 16px;
+  color: var(--fg);
+  font-variant-numeric: tabular-nums;
+  margin-right: 1px;
+}
+.hp-strip {
+  --hp: var(--ok);
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 3px;
+  background: var(--track);
+}
+.hp-strip i {
+  display: block;
+  height: 100%;
+  background: var(--hp);
+  transition: width 1s linear;
+}
+.topbar {
+  position: relative;
+}
+@media (max-width: 899px) {
+  .topbar {
+    position: sticky;
+  }
+}

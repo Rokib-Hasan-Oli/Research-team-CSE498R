@@ -24,6 +24,15 @@ These are the **suggested tasks** in My Work. Everyone can also add **their own 
 | **Weekly Chat** | Yes | **All weeks in one timeline**, with week chips to filter (W1–W7) and a "to W…" picker for new messages. **Attach files up to 15 MB** (images show inline). **Pin** important messages. History is capped at **200 MB**: the oldest unpinned messages are deleted automatically, pinned messages never are. If only pinned messages are left over the limit, the team leader is asked in the chat before anything pinned is deleted. Only the team leader can delete a pinned message (with a confirmation). **@mention** teammates (type `@`, or `@everyone`). Message types, replies, 👍, "Mark solved", filters, and a WhatsApp share button on every message. |
 | **Account** | Yes | Change your password (2–10 characters) and your name (also from the ✎ in My Work). The team leader can reset a teammate's password. |
 
+### Notifications and the week health bar
+
+- **Unread count** on the Weekly Chat menu item (`@` when someone mentioned you), in the browser tab title, and on the app icon when installed.
+- **Pop-up** in the corner for new messages while you are on another page (tap it to open the chat).
+- **Phone / desktop notifications**, even when the site is closed (web push). Each member turns them on once per device: *Account → Chat notifications → Turn on*, or the prompt at the top of Weekly Chat. On iPhone, add the site to the Home Screen first and open it from there.
+- **Health bar** in the sidebar: the week's time as a game-style bar that empties toward the deadline (green → amber → red, live seconds). Between weeks it "recharges" in blue until the next week opens. Phones show a thin version under the top bar.
+
+Push needs two keys on the server (`VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`). Create them once with `npx web-push generate-vapid-keys`, put them in `server/.env` and in Vercel's Environment Variables, then redeploy. Without them everything else still works, and notifications only show while the site is open.
+
 The original role-based workbook is still available read-only at `/plan/m1/1` (linked at the bottom of Home) as a source of ideas for later weeks.
 
 Extra features: **Daily stand-up** button (the ＋ in the middle of the phone menu) posts a *Done / Next / Blocked* message and suggests the tasks you ticked today; unread-chat dot; light and dark theme; installable as an app (PWA).
@@ -61,7 +70,7 @@ Follow the step-by-step beginner guide: **[MONGODB_SETUP.md](MONGODB_SETUP.md)**
 
 ## 3. Put it online
 
-**Vercel (free):** follow **[VERCEL_DEPLOY.md](VERCEL_DEPLOY.md)**. The project is ready for it: `vercel.json` builds the website and sends `/api/*` to the serverless function in `api/index.js`. Set `MONGODB_URI` and `JWT_SECRET` in Vercel's Environment Variables.
+**Vercel (free):** follow **[VERCEL_DEPLOY.md](VERCEL_DEPLOY.md)**. The project is ready for it: `vercel.json` builds the website and sends `/api/*` to the serverless function in `api/index.js`. Set `MONGODB_URI`, `JWT_SECRET`, `VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY` in Vercel's Environment Variables.
 
 **Any Node host** (Render, Railway, a VPS): one web service is enough, because the server also hosts the built website.
 

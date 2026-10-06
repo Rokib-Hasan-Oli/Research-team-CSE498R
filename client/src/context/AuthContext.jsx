@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { api, getToken, setToken } from '../lib/api.js';
+import { disableNotifications } from '../lib/notify.js';
 
 const AuthContext = createContext(null);
 
@@ -16,6 +17,8 @@ export function AuthProvider({ children }) {
   }, []);
 
   const logout = useCallback(() => {
+    // Stop chat notifications for this account on this device.
+    disableNotifications().catch(() => {});
     setToken(null);
     setUser(null);
   }, []);

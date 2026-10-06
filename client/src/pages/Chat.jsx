@@ -19,6 +19,7 @@ import {
   X,
 } from 'lucide-react';
 import { currentWeek, WEEKS } from '../../../shared/weeks.js';
+import { NotifyPrompt } from '../components/NotifySettings.jsx';
 import { Avatar, shareOnWhatsApp, WhatsAppIcon } from '../components/ui.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useChat } from '../context/ChatContext.jsx';
@@ -506,6 +507,7 @@ export default function Chat() {
             </button>
           ))}
         </div>
+        <NotifyPrompt />
         {storage?.needsReview && (
           <div className="storage-alert">
             <TriangleAlert size={17} />

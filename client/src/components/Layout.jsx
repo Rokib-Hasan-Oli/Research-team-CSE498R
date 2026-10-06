@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { BookOpen, ChartColumnBig, House, ListChecks, LogIn, MessagesSquare, Moon, Plus, Sun, Timer } from 'lucide-react';
+import { AtSign, BookOpen, ChartColumnBig, House, ListChecks, LogIn, MessagesSquare, Moon, Plus, Sun, Timer, X } from 'lucide-react';
 import { currentWeek, timeLeft, timeUntil } from '../../../shared/weeks.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useChat } from '../context/ChatContext.jsx';
@@ -9,6 +9,7 @@ import { fmtDeadline, leftLabel } from '../lib/time.js';
 import { useTeam } from '../context/TeamContext.jsx';
 import { memberLabel, weekInfo } from '../lib/plan.js';
 import QuickUpdate from './QuickUpdate.jsx';
+import WeekHealth, { WeekHealthStrip } from './WeekHealth.jsx';
 import { Avatar } from './ui.jsx';
 
 const NAV = [
@@ -43,17 +44,58 @@ function useTheme() {
   return [theme, () => setChoice(theme === 'light' ? 'dark' : 'light')];
 }
 
-function ChatBadge({ mentions, unread }) {
-  if (mentions) return <i className="at-badge" aria-label={`${mentions} new mentions`}>@{mentions}</i>;
-  return unread ? <i className="dot" aria-label="New messages" /> : null;
+/** Unread count on the Weekly Chat menu item ("@" when someone mentioned you). */
+function ChatBadge({ count, mentions }) {
+  if (!count && !mentions) return null;
+  const n = Math.max(count, mentions);
+  const label = n > 9 ? '9+' : String(n);
+  return (
+    <i className={`count-badge ${mentions ? 'is-mention' : ''}`} aria-label={`${n} unread message${n === 1 ? '' : 's'}${mentions ? ', you were mentioned' : ''}`}>
+      {mentions ? '@' : ''}
+      {label}
+    </i>
+  );
+}
+
+/** Pop-ups for new chat messages while you are on another page. */
+function Toasts() {
+  const { toasts, dismissToast } = useChat();
+  const navigate = useNavigate();
+  if (!toasts.length) return null;
+  return (
+    <div className="toasts" aria-live="polite">
+      {toasts.map((t) => (
+        <div key={t.id} className={`toast ${t.mentioned ? 'mention' : ''}`}>
+          <button
+            type="button"
+            className="toast-main"
+            onClick={() => {
+              dismissToast(t.id);
+              navigate('/chat', { state: { week: t.week } });
+            }}
+          >
+            <Avatar name={t.name} member={t.member} size={34} />
+            <span>
+              <b>
+                {t.mentioned && <AtSign size={13} />} {t.name} <small>W{t.week}</small>
+              </b>
+              <span className="toast-text">{t.text}</span>
+            </span>
+          </button>
+          <button type="button" className="icon-btn sm" onClick={() => dismissToast(t.id)} aria-label="Close">
+            <X size={14} />
+          </button>
+        </div>
+      ))}
+    </div>
+  );
 }
 
 export default function Layout() {
   const { user } = useAuth();
   const [theme, toggleTheme] = useTheme();
   const [quickOpen, setQuickOpen] = useState(false);
-  const { unreadWeeks, unreadMentions } = useChat();
-  const unread = unreadWeeks.size > 0 || unreadMentions.length > 0;
+  const { unreadCount, unreadMentions } = useChat();
   const now = useNow(30000);
   const cw = currentWeek(now);
   const left = timeLeft(cw.week, now);
@@ -87,7 +129,7 @@ export default function Layout() {
             <NavLink key={to} to={to} end={end}>
               <Icon size={19} />
               <span>{label}</span>
-              {to === '/chat' && <ChatBadge mentions={unreadMentions.length} unread={unread} />}
+              {to === '/chat' && <ChatBadge count={unreadCount} mentions={unreadMentions.length} />}
             </NavLink>
           ))}
         </nav>
@@ -114,6 +156,8 @@ export default function Layout() {
             </div>
           </div>
         </div>
+
+        <WeekHealth />
 
         <div className="side-bottom">
           {user ? (
@@ -142,6 +186,7 @@ export default function Layout() {
       </aside>
 
       <header className="topbar">
+        <WeekHealthStrip />
         <Link to="/" className="brand mini" aria-label="Home">
           <img src="/icon.svg" alt="" width="32" height="32" />
         </Link>
@@ -181,7 +226,7 @@ export default function Layout() {
           <NavLink key={to} to={to}>
             <span className="icon-wrap">
               <Icon size={22} />
-              {to === '/chat' && <ChatBadge mentions={unreadMentions.length} unread={unread} />}
+              {to === '/chat' && <ChatBadge count={unreadCount} mentions={unreadMentions.length} />}
             </span>
             <span>{short || label}</span>
           </NavLink>
@@ -189,6 +234,7 @@ export default function Layout() {
       </nav>
 
       <QuickUpdate open={quickOpen} onClose={() => setQuickOpen(false)} />
+      {user && <Toasts />}
     </div>
   );
 }

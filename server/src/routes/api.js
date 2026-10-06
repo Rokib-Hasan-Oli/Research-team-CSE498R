@@ -17,9 +17,11 @@ import { passwordError } from '../config.js';
 import { DEFAULT_PASSWORD } from '../members.js';
 import { PLAN_STEP_IDS } from '../../../shared/plan.js';
 import { finalIds, TEAM_ID } from '../workbook.js';
+import { PUSH_ENABLED, PUSH_PUBLIC_KEY, pushToUsers, subscriptionId } from '../push.js';
 import { researchRoutes, tickTarget } from './research.js';
 
 const TAGS = new Set(['general', 'help', 'update', 'standup', 'resource']);
+const TAG_LABEL = { help: 'Need help', update: 'Update', standup: 'Stand-up', resource: 'Resource' };
 const MESSAGE_MAX = 2000;
 const NAME_MAX = 30;
 
@@ -146,13 +148,28 @@ export function apiRouter(store) {
 
   // ---------- Weekly chat (members only) ----------
 
+  // Small chat overview for the menu badge, pop-up notifications and My Work.
   r.get('/chat/summary', auth, async (req, res) => {
-    const [weeks, mentions] = await Promise.all([
+    const [weeks, mentions, latest] = await Promise.all([
       store.messages.summary(),
       store.messages.mentioning(req.user._id, 30),
+      store.messages.list({ limit: 50 }),
     ]);
     res.json({
       weeks,
+      latest: latest.map((m) => ({
+        id: m._id,
+        week: m.week,
+        userId: m.userId,
+        name: m.name,
+        member: m.member,
+        tag: m.tag,
+        text: (m.text || '').slice(0, 160),
+        file: m.attachment?.name || null,
+        mentionIds: (m.mentions || []).map((x) => x.id),
+        mentionAll: !!m.mentionAll,
+        createdAt: m.createdAt,
+      })),
       mentions: mentions.map((m) => ({
         id: m._id,
         week: m.week,
@@ -220,6 +237,17 @@ export function apiRouter(store) {
     await store.messages.add(msg);
     if (attachment) await store.files.update(attachment.id, { messageId: msg._id });
     await enforceLimit(store);
+    await pushToUsers(store, (userId) => {
+      if (userId === req.user._id) return null;
+      const mentioned = msg.mentionAll || mentions.some((x) => x.id === userId);
+      const preview = text ? text.slice(0, 140) : `📎 ${attachment?.name || 'File'}`;
+      return {
+        title: mentioned ? `${req.user.name} mentioned you · W${week}` : `${req.user.name} · W${week}${tag !== 'general' ? ` · ${TAG_LABEL[tag]}` : ''}`,
+        body: preview,
+        url: '/chat',
+        tag: `chat-${msg._id}`,
+      };
+    });
     res.status(201).json({ message: msg });
   });
 
@@ -346,6 +374,27 @@ export function apiRouter(store) {
     if (!buf) return bad(res, 'File not found', 404);
     res.set({ 'Content-Type': 'application/octet-stream', 'Cache-Control': 'private, max-age=86400' });
     res.end(buf);
+  });
+
+  // ---------- Push notifications ----------
+
+  r.get('/push/key', (req, res) => res.json({ enabled: PUSH_ENABLED, publicKey: PUSH_ENABLED ? PUSH_PUBLIC_KEY : null }));
+
+  r.post('/push/subscribe', auth, async (req, res) => {
+    if (!PUSH_ENABLED) return bad(res, 'Push notifications are not set up on the server', 503);
+    const sub = req.body?.subscription;
+    const endpoint = String(sub?.endpoint || '');
+    if (!endpoint.startsWith('https://') || !sub?.keys?.p256dh || !sub?.keys?.auth) return bad(res, 'Invalid subscription');
+    const subscription = { endpoint, expirationTime: sub.expirationTime ?? null, keys: { p256dh: String(sub.keys.p256dh), auth: String(sub.keys.auth) } };
+    await store.push.save({ _id: subscriptionId(endpoint), userId: req.user._id, subscription, createdAt: new Date() });
+    res.json({ ok: true });
+  });
+
+  // No login needed: only the device itself knows its endpoint, and logout calls this after the token is gone.
+  r.post('/push/unsubscribe', async (req, res) => {
+    const endpoint = String(req.body?.endpoint || '');
+    if (endpoint) await store.push.remove(subscriptionId(endpoint));
+    res.json({ ok: true });
   });
 
   researchRoutes(r, store, auth);

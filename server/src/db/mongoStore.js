@@ -26,6 +26,7 @@ export async function createMongoStore(uri, dbName) {
   const tasks = db.collection('tasks');
   const board = db.collection('board');
   const meta = db.collection('meta');
+  const pushSubs = db.collection('pushSubscriptions');
 
   await Promise.all([
     progress.createIndex({ userId: 1, week: 1 }, { unique: true }),
@@ -143,6 +144,13 @@ export async function createMongoStore(uri, dbName) {
       update: (id, patch) => board.updateOne({ _id: id }, { $set: patch }),
       updateWhere: (query, patch) => board.updateMany(query, { $set: patch }),
       remove: (id) => board.deleteOne({ _id: id }),
+    },
+
+    // Web push subscriptions (one per browser / phone).
+    push: {
+      list: () => pushSubs.find().toArray(),
+      save: (doc) => pushSubs.updateOne({ _id: doc._id }, { $set: doc }, { upsert: true }),
+      remove: (id) => pushSubs.deleteOne({ _id: id }),
     },
 
     // Small settings documents: week titles ("week:5"), seed markers …
