@@ -7,7 +7,6 @@ import {
   ChevronDown,
   Code,
   GitBranch,
-  History,
   Lightbulb,
   Presentation,
   Sparkles,
@@ -78,44 +77,6 @@ export function Steps({ week, doneMap = {}, onToggle, busy }) {
               ) : (
                 <div className="step-btn static">{content}</div>
               )}
-            </li>
-          );
-        })}
-      </ol>
-    </div>
-  );
-}
-
-/**
- * Unfinished steps from closed weeks, shown on top of the current week.
- * Steps ticked during this visit stay in the list (marked done) so the rows don't shift under a second tap.
- */
-export function CarriedSteps({ steps, doneMap = {}, onToggle, busy }) {
-  if (!steps.length) return null;
-  const left = steps.filter((s) => !doneMap[s.id]).length;
-  return (
-    <div className={`carried ${left === 0 ? 'cleared' : ''}`}>
-      <div className="steps-head">
-        <h4>
-          <History size={17} /> Carried over from earlier weeks
-        </h4>
-        <span className={`chip ${left ? 'st-late' : 'st-done'}`}>{left ? `${left} left` : 'All caught up'}</span>
-      </div>
-      <p className="muted small">These were not finished before their deadline. Do them first.</p>
-      <ol className="steps">
-        {steps.map((s) => {
-          const checked = !!doneMap[s.id];
-          return (
-            <li key={s.id} className={checked ? 'done' : ''}>
-              <button type="button" className="step-btn" aria-pressed={checked} disabled={busy === s.id} onClick={() => onToggle(s, !checked)}>
-                <span className={`tick ${checked ? 'on' : ''}`}>{checked && <Check size={15} strokeWidth={3} />}</span>
-                <span className="step-text">
-                  <span className="carried-tag">
-                    W{s.week} · Step {s.num}
-                  </span>
-                  <Html html={s.html} />
-                </span>
-              </button>
             </li>
           );
         })}

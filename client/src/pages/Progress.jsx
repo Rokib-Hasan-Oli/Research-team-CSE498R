@@ -2,50 +2,51 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Activity, Ban, ChartColumnBig, ChevronDown, Grid3x3, History, Timer, Trophy, Users } from 'lucide-react';
 import { currentWeek, timeLeft, timeUntil, weekElapsed, weekStatus, WEEKS } from '../../../shared/weeks.js';
-import { Steps } from '../components/WeekBlocks.jsx';
-import { Avatar, Bar, Card, CardTitle, Html, Loading, Ring, shareOnWhatsApp, StatusChip, WhatsAppIcon } from '../components/ui.jsx';
+import { TaskList } from '../components/TaskList.jsx';
+import { Avatar, Bar, Card, CardTitle, Loading, Ring, shareOnWhatsApp, StatusChip, WhatsAppIcon } from '../components/ui.jsx';
 import { useTeam } from '../context/TeamContext.jsx';
 import { useNow } from '../lib/hooks.js';
 import { carriedSteps, overallStats, recentActivity, statusOf, weekStats } from '../lib/progress.js';
 import { siteUrl } from '../lib/text.js';
 import { ago, fmtDate, fmtDeadline, leftLabel } from '../lib/time.js';
-import { getWeek, MEMBER, SHORT } from '../lib/workbook.js';
+import { memberLabel, memberTag, taskText, weekInfo } from '../lib/plan.js';
 
-function summaryText(users, index, n, now) {
+function summaryText(users, team, n, now) {
   const lines = users.map((u) => {
-    const s = weekStats(u, n, index);
+    const s = weekStats(u, n, team);
     const st = statusOf(s, n, now);
-    return `• ${u.name} (${SHORT[u.member]}): ${s.done}/${s.total} steps, ${s.pct}% · ${st.label}`;
+    return `• ${u.name} (${memberTag(u.member)}): ${s.done}/${s.total} tasks, ${s.pct}% · ${st.label}`;
   });
   return [`*498R team progress · Week ${n}*`, `Deadline: ${fmtDeadline(WEEKS[n - 1].end)} (${leftLabel(timeLeft(n, now))})`, '', ...lines, '', siteUrl('/progress')].join('\n');
 }
 
-function MemberCard({ u, n, index, now }) {
+function MemberCard({ u, n, team, now }) {
   const [open, setOpen] = useState(false);
-  const s = weekStats(u, n, index);
+  const s = weekStats(u, n, team);
   const st = statusOf(s, n, now);
-  const week = getWeek(u.member, n);
-  const carried = weekStatus(n, now) === 'open' ? carriedSteps(u, n, index, now) : [];
+  const week = weekInfo(n, team);
+  const papers = team.board.papers.filter((p) => p.userId === u.id && p.week === n);
+  const carried = weekStatus(n, now) === 'open' ? carriedSteps(u, n, team, now) : [];
   return (
     <Card className={`member-card b-${u.member}`}>
       <div className="mc-head">
         <Avatar name={u.name} member={u.member} size={46} />
         <div className="mc-name">
           <b>{u.name}</b>
-          <small>{MEMBER[u.member]?.role}</small>
+          <small>{memberLabel(u.member)}</small>
         </div>
         <Ring pct={s.pct} size={58} stroke={6} color={`var(--${u.member})`} />
       </div>
       <div className="mc-meta">
         <StatusChip status={st} />
         <span className="muted small">
-          {s.done}/{s.total} steps
+          {s.done}/{s.total} tasks
         </span>
         <span className="muted small">· last tick {ago(s.lastAt, now)}</span>
       </div>
       {carried.length > 0 && (
         <p className="carried-note">
-          <History size={15} /> {carried.length} unfinished step{carried.length > 1 ? 's' : ''} carried over from{' '}
+          <History size={15} /> {carried.length} unfinished task{carried.length > 1 ? 's' : ''} carried over from{' '}
           {[...new Set(carried.map((c) => `W${c.week}`))].join(', ')}
         </p>
       )}
@@ -54,19 +55,38 @@ function MemberCard({ u, n, index, now }) {
           <Ban size={15} /> Blocked{s.note ? `: ${s.note}` : ''}
         </p>
       )}
-      <p className="mc-task">{week?.title}</p>
+      <p className="mc-task">{week.title}</p>
+      {papers.length > 0 && (
+        <ul className="mc-papers">
+          {papers.map((p) => (
+            <li key={p._id}>
+              {p.ref && <span className="paper-num">{p.ref}</span>} {p.title}
+              {p.code && (
+                <a href={p.code} target="_blank" rel="noopener noreferrer" className="chip st-ok">
+                  code
+                </a>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
       <button type="button" className="link small" onClick={() => setOpen(!open)} aria-expanded={open}>
-        {open ? 'Hide steps' : 'See steps'} <ChevronDown size={15} className={open ? 'flip' : ''} />
+        {open ? 'Hide tasks' : 'See tasks'} <ChevronDown size={15} className={open ? 'flip' : ''} />
       </button>
-      {open && week && <Steps week={week} doneMap={s.doneMap} />}
+      {open &&
+        (s.items.length ? (
+          <TaskList items={s.items.map((i) => (i.kind === 'own' ? { ...i, badge: 'Own' } : i))} doneMap={s.doneMap} readOnly />
+        ) : (
+          <p className="muted small">No tasks for this week yet.</p>
+        ))}
     </Card>
   );
 }
 
-function Comparison({ users, index, n, now }) {
+function Comparison({ users, team, n, now }) {
   const ws = weekStatus(n, now);
   const pace = ws === 'open' ? Math.round(weekElapsed(n, now) * 100) : null;
-  const rows = users.map((u) => ({ u, s: weekStats(u, n, index) })).sort((a, b) => b.s.pct - a.s.pct || (a.s.lastAt || 0) - (b.s.lastAt || 0));
+  const rows = users.map((u) => ({ u, s: weekStats(u, n, team) })).sort((a, b) => b.s.pct - a.s.pct || (a.s.lastAt || 0) - (b.s.lastAt || 0));
   return (
     <Card>
       <CardTitle icon={Trophy} right={pace != null && <span className="muted small">┃ = expected by now ({pace}%)</span>}>
@@ -80,7 +100,7 @@ function Comparison({ users, index, n, now }) {
             <div className="cmp-main">
               <div className="cmp-label">
                 <b>{u.name}</b>
-                <span className="muted small">{SHORT[u.member]}</span>
+                <span className="muted small">{memberTag(u.member)}</span>
                 <span className="cmp-val">
                   {s.done}/{s.total} · {s.pct}%
                 </span>
@@ -94,7 +114,7 @@ function Comparison({ users, index, n, now }) {
   );
 }
 
-function Heatmap({ users, index, now, onPick }) {
+function Heatmap({ users, team, now, onPick }) {
   return (
     <Card>
       <CardTitle icon={Grid3x3}>All weeks</CardTitle>
@@ -111,14 +131,14 @@ function Heatmap({ users, index, now, onPick }) {
           </thead>
           <tbody>
             {users.map((u) => {
-              const o = overallStats(u, index);
+              const o = overallStats(u, team);
               return (
                 <tr key={u.id}>
                   <th scope="row">
                     <span className={`dot-m c-${u.member}`} /> {u.name}
                   </th>
                   {WEEKS.map((w) => {
-                    const s = weekStats(u, w.week, index);
+                    const s = weekStats(u, w.week, team);
                     const st = weekStatus(w.week, now);
                     return (
                       <td key={w.week}>
@@ -141,18 +161,18 @@ function Heatmap({ users, index, now, onPick }) {
           </tbody>
         </table>
       </div>
-      <p className="muted small">Numbers are % of steps done. Tap a cell to open that week.</p>
+      <p className="muted small">Numbers are % of tasks done (suggested + own). Tap a cell to open that week.</p>
     </Card>
   );
 }
 
-function Feed({ users, rows, now }) {
-  const items = recentActivity(users, rows, 12);
+function Feed({ users, team, now }) {
+  const items = recentActivity(users, team, 12);
   return (
     <Card>
       <CardTitle icon={Activity}>Recent activity</CardTitle>
       {items.length === 0 ? (
-        <p className="muted small">No ticks yet. When someone finishes a step it shows up here.</p>
+        <p className="muted small">No ticks yet. When someone finishes a task it shows up here.</p>
       ) : (
         <ul className="feed">
           {items.map((it, i) => (
@@ -160,9 +180,9 @@ function Feed({ users, rows, now }) {
               <Avatar name={it.user.name} member={it.user.member} size={30} />
               <div>
                 <p>
-                  <b>{it.user.name}</b> finished W{it.week} step {it.step}
+                  <b>{it.user.name}</b> finished a W{it.week} task
                 </p>
-                <Html as="small" className="muted clamp" html={it.html} />
+                <small className="muted clamp">{taskText(it.item)}</small>
               </div>
               <time className="muted small">{ago(it.at, now)}</time>
             </li>
@@ -174,14 +194,15 @@ function Feed({ users, rows, now }) {
 }
 
 export default function Progress() {
-  const { users, rows, index, loaded, error } = useTeam();
+  const team = useTeam();
+  const { users, loaded, error } = team;
   const now = useNow(30000);
   const cw = currentWeek(now);
   const [n, setN] = useState(cw.week);
 
   if (!loaded) return <Loading />;
 
-  const all = users.map((u) => weekStats(u, n, index));
+  const all = users.map((u) => weekStats(u, n, team));
   const done = all.reduce((x, s) => x + s.done, 0);
   const total = all.reduce((x, s) => x + s.total, 0);
   const teamPct = total ? Math.round((done / total) * 100) : 0;
@@ -197,7 +218,7 @@ export default function Progress() {
           </h2>
           <p className="muted">See how everyone is doing on their weekly tasks, and who might need help.</p>
         </div>
-        <button type="button" className="btn btn-whatsapp" onClick={() => shareOnWhatsApp(summaryText(users, index, n, now))}>
+        <button type="button" className="btn btn-whatsapp" onClick={() => shareOnWhatsApp(summaryText(users, team, n, now))}>
           <WhatsAppIcon /> Share on WhatsApp
         </button>
       </div>
@@ -217,7 +238,7 @@ export default function Progress() {
           <div>
             <b>Team · Week {n}</b>
             <span className="muted small">
-              {done} of {total} steps done
+              {done} of {total} tasks done
             </span>
           </div>
         </Card>
@@ -251,17 +272,17 @@ export default function Progress() {
         </Card>
       </div>
 
-      <Comparison users={users} index={index} n={n} now={now} />
+      <Comparison users={users} team={team} n={n} now={now} />
 
       <div className="member-grid">
         {users.map((u) => (
-          <MemberCard key={u.id} u={u} n={n} index={index} now={now} />
+          <MemberCard key={u.id} u={u} n={n} team={team} now={now} />
         ))}
       </div>
 
       <div className="split even">
-        <Heatmap users={users} index={index} now={now} onPick={setN} />
-        <Feed users={users} rows={rows} now={now} />
+        <Heatmap users={users} team={team} now={now} onPick={setN} />
+        <Feed users={users} team={team} now={now} />
       </div>
       <p className="muted small center">
         Want to update your own ticks? Go to <Link to="/my-work">My Work</Link>.

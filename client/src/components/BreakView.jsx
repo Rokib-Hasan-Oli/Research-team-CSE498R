@@ -3,9 +3,10 @@ import { Check, CirclePause, ClipboardList, History, MessageSquareText, Presenta
 import { timeUntil } from '../../../shared/weeks.js';
 import { breakInstructions } from '../lib/guidance.js';
 import { useLocalState } from '../lib/hooks.js';
+import { taskText, weekInfo } from '../lib/plan.js';
 import { weekStats } from '../lib/progress.js';
 import { fmtDeadline } from '../lib/time.js';
-import { getWeek, workbook } from '../lib/workbook.js';
+import { workbook } from '../lib/workbook.js';
 import { Bar, Card, CardTitle, Html, Ring } from './ui.jsx';
 
 function BigCountdown({ target, now, label }) {
@@ -34,15 +35,16 @@ function BigCountdown({ target, now, label }) {
  * Shown in My Work after a week closes and before the next one opens (24 hours),
  * and after the last week: report, faculty meeting, GitHub, and what is coming next.
  */
-export default function BreakView({ user, cw, now, index, users }) {
+export default function BreakView({ user, cw, now, team }) {
   const navigate = useNavigate();
+  const { users } = team;
   const n = cw.week;
   const finished = cw.status === 'finished';
-  const week = getWeek(user.member, n);
-  const nextWeek = cw.next ? getWeek(user.member, cw.next.week) : null;
-  const stats = weekStats(user, n, index);
-  const unfinished = week.steps.map((s, i) => ({ ...s, num: i + 1 })).filter((s) => !stats.doneMap[s.id]);
-  const steps = breakInstructions(week, nextWeek, user.member);
+  const week = weekInfo(n, team);
+  const nextWeek = cw.next ? weekInfo(cw.next.week, team) : null;
+  const stats = weekStats(user, n, team);
+  const unfinished = stats.items.map((s, i) => ({ ...s, num: i + 1 })).filter((s) => !stats.doneMap[s.id]);
+  const steps = breakInstructions(week, nextWeek);
   const [checked, setChecked] = useLocalState(`break-${user.id}-w${n}`, {});
 
   const reportTemplate = [
@@ -50,7 +52,7 @@ export default function BreakView({ user, cw, now, index, users }) {
     `• What I did: `,
     `• My numbers: `,
     `• Problem + how I fixed it: `,
-    `• Next week: ${nextWeek ? nextWeek.title.replace(/<[^>]+>/g, '') : ''}`,
+    `• Next week: ${nextWeek ? nextWeek.title : ''}`,
     `• Steps done: ${stats.done}/${stats.total}`,
   ].join('\n');
 
@@ -111,7 +113,7 @@ export default function BreakView({ user, cw, now, index, users }) {
             <CardTitle icon={Trophy}>Your Week {n} result</CardTitle>
             <div className="break-ring">
               <Ring pct={stats.pct} size={84} stroke={8} sub={`${stats.done}/${stats.total}`} />
-              <p>{stats.pct === 100 ? 'Every step done. Great week!' : `${unfinished.length} step${unfinished.length > 1 ? 's' : ''} not finished.`}</p>
+              <p>{stats.pct === 100 ? 'Every task done. Great week!' : `${unfinished.length} task${unfinished.length > 1 ? 's' : ''} not finished.`}</p>
             </div>
             {unfinished.length > 0 && !finished && (
               <div className="carry-note">
@@ -125,7 +127,7 @@ export default function BreakView({ user, cw, now, index, users }) {
               <ul className="carry-list">
                 {unfinished.map((s) => (
                   <li key={s.id}>
-                    <span className="carried-tag">Step {s.num}</span> <Html html={s.html} />
+                    <span className="carried-tag">{s.kind === 'own' ? 'Own task' : `Step ${s.num}`}</span> {taskText(s)}
                   </li>
                 ))}
               </ul>
@@ -145,7 +147,7 @@ export default function BreakView({ user, cw, now, index, users }) {
               Team · Week {n}
             </CardTitle>
             {users.map((u) => {
-              const s = weekStats(u, n, index);
+              const s = weekStats(u, n, team);
               return (
                 <div key={u.id} className={`mini-row ${u.id === user.id ? 'me' : ''}`}>
                   <span className={`dot-m c-${u.member}`} />

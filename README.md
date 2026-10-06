@@ -2,15 +2,31 @@
 
 A website for the **Real-Time Bangla License Plate Recognition** team (CSE/EEE/ETE 498R, NSU ECE), built from `498R_Team_Workbook.html`. It works on PC and on phones, and can be added to the phone home screen like an app.
 
+## How the team works now
+
+For **Weeks 1–4** every member does the **same research cycle every week**:
+
+1. Choose the dataset together (vote on the Research board; the team leader marks the choice for the week).
+2. Each member picks **2 papers** for the week (8 per week, 32 over 4 weeks). A paper can only be picked once in the whole project.
+3. Read both papers and take notes.
+4. Find the code.
+5. Train the model on the chosen dataset.
+6. Compare the results.
+
+These are the **suggested tasks** in My Work. Everyone can also add **their own tasks** to any week. **Weeks 5–7 are "to be planned"**: the team leader gives them a title and adds team tasks in the app (My Work → *Edit week* and *Team task*), with no code change needed. The plan text lives in `shared/plan.js`.
+
 | Page | Login? | What it does |
 |---|---|---|
-| **Home** | No | Everything in the workbook: 7-week road map, roles, "7 weeks at a glance", every week's full plan (goal, steps, code, papers, errors, tips, warnings), hand-offs, how we work, final checklist, faculty Q&A. |
-| **My Work** | Yes | Only *your* tasks for the week. Tick steps as you finish them. Steps you missed in earlier weeks are **carried over** to the top of the current week. Live countdown, plus tabs for **For you** (personal suggestions), **Tips**, **Follow** (what to do today), **Maintain** (good habits) and **Warnings**. **Team connections** lists who you must give something to, who you're waiting for, and shared tasks, with a one-tap "Message @name". Mark yourself **blocked** so the team can help. Between weeks it shows the **break screen** instead (see below). |
-| **Progress** | No | How every teammate is doing: comparison bars with an "expected by now" marker, status (On track / Behind / Blocked / Done), each person's ticked steps, a 7-week heat map and recent activity. Share a summary on WhatsApp. |
-| **Weekly Chat** | Yes | **All weeks in one timeline**, with week chips to filter (W1–W7) and a "to W…" picker for new messages. **Attach files up to 15 MB** (images show inline). **Pin** important messages. History is capped at **200 MB**: the oldest unpinned messages are deleted automatically, pinned messages never are. If only pinned messages are left over the limit, the team leader is asked in the chat before anything pinned is deleted. Only the team leader can delete a pinned message (with a confirmation). **@mention** teammates (type `@`, or `@everyone`); mentions are highlighted, show an @ badge in the menu and appear in My Work. Message types (Need help, Update, Stand-up, Resource), replies, 👍, "Mark solved", "Mentions me" and "Open questions" filters, and a WhatsApp share button on every message. |
+| **Home** | No | How the team works, this week's tasks with live team progress, the Research board summary, the 7-week road map, how we work (from the workbook), final checklist and faculty Q&A. |
+| **My Work** | Yes | Your week: the goal, **Suggested for everyone** (plan + team tasks) and **My own tasks** (add, edit, delete, tick). Unfinished tasks from earlier weeks are **carried over** to the top. Live countdown, and tabs for **For you** (personal suggestions, including Research board reminders), **Tips**, **Follow**, **Maintain** and **Warnings**. Mark yourself **blocked** so the team can help. The team leader can **Edit week** and add **team tasks**. Between weeks it shows the **break screen**. |
+| **Research board** | Read: no · Change: yes | Per week: vote for the **dataset** (the leader marks the choice), and pick your **2 papers** from the 32 in the research plan (search, "has code", "PDF in Papers folder") or add your own. Add the code link and a short note to each paper as you work. |
+| **Progress** | No | Everyone's progress per week (suggested + own tasks): comparison bars with an "expected by now" marker, status, each member's tasks and papers, a 7-week heat map and recent activity. Share on WhatsApp. |
+| **Weekly Chat** | Yes | **All weeks in one timeline**, with week chips to filter (W1–W7) and a "to W…" picker for new messages. **Attach files up to 15 MB** (images show inline). **Pin** important messages. History is capped at **200 MB**: the oldest unpinned messages are deleted automatically, pinned messages never are. If only pinned messages are left over the limit, the team leader is asked in the chat before anything pinned is deleted. Only the team leader can delete a pinned message (with a confirmation). **@mention** teammates (type `@`, or `@everyone`). Message types, replies, 👍, "Mark solved", filters, and a WhatsApp share button on every message. |
 | **Account** | Yes | Change your password (2–10 characters) and your name (also from the ✎ in My Work). The team leader can reset a teammate's password. |
 
-Extra features: **Daily stand-up** button (the ＋ in the middle of the phone menu) posts a *Done / Next / Blocked* message and suggests the steps you ticked today; unread-chat dot; light and dark theme; installable as an app (PWA).
+The original role-based workbook is still available read-only at `/plan/m1/1` (linked at the bottom of Home) as a source of ideas for later weeks.
+
+Extra features: **Daily stand-up** button (the ＋ in the middle of the phone menu) posts a *Done / Next / Blocked* message and suggests the tasks you ticked today; unread-chat dot; light and dark theme; installable as an app (PWA).
 
 ### Week schedule (Bangladesh time)
 
@@ -63,6 +79,15 @@ npm run build                    # build the website into client/dist
 npm start                        # production server (API + built website)
 npm run reset-password -- m2     # reset one member's password to the first-login password
 ```
+
+## Updating the plan and the suggestions
+
+- **Weekly plan (Weeks 1–4):** edit `shared/plan.js`. Keep step ids (`w1-s1` …) stable once people have ticked them.
+- **Weeks 5–7:** no code needed. The team leader uses *Edit week* and *Team task* in My Work.
+- **Suggested papers and datasets** come from `498R_Research_Plan.md`. After editing it, regenerate with:
+  ```bash
+  python scripts/make_research.py
+  ```
 
 ## Updating the workbook content
 

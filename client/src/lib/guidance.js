@@ -1,28 +1,19 @@
 import { weekElapsed, weekStatus } from '../../../shared/weeks.js';
+import { taskText } from './plan.js';
 import { dhakaHour, dhakaWeekday, fmtDeadline } from './time.js';
 import { plain, shorten } from './text.js';
-import { BRANCH } from './workbook.js';
 
 /**
  * Personal suggestions for the "For you" tab.
- * Each item: { tone: 'ok' | 'info' | 'warn' | 'danger', text }
+ * Each item: { tone: 'ok' | 'info' | 'warn' | 'danger', text, action? }
+ * `research` = { papersMine, perMember, datasetChosen, votedDataset } (Research board state).
  */
-export function suggestionsFor({
-  week,
-  stats,
-  now,
-  behindMates = [],
-  teamAvg,
-  carried = [],
-  connections = [],
-  mentions = [],
-  nameOf = (m) => m.toUpperCase(),
-}) {
+export function suggestionsFor({ week, stats, now, behindMates = [], teamAvg, carried = [], mentions = [], research }) {
   const n = week.week;
   const ws = weekStatus(n, now);
   const out = [];
   const remaining = stats.total - stats.done;
-  const next = week.steps.findIndex((s) => !stats.doneMap[s.id]);
+  const nextItem = stats.items.find((i) => !stats.doneMap[i.id]);
 
   for (const m of mentions.slice(0, 3)) {
     out.push({ tone: 'info', text: `${m.name} mentioned you in W${m.week} chat: “${shorten(m.text, 90)}”`, action: 'chat', week: m.week });
@@ -30,28 +21,34 @@ export function suggestionsFor({
 
   if (carried.length && ws === 'open') {
     const weeks = [...new Set(carried.map((c) => `W${c.week}`))].join(', ');
-    out.push({ tone: 'danger', text: `${carried.length} unfinished step${carried.length > 1 ? 's' : ''} from ${weeks} ${carried.length > 1 ? 'are' : 'is'} at the top of your list. Finish them first, especially anything a teammate is waiting for.` });
+    out.push({ tone: 'danger', text: `${carried.length} unfinished task${carried.length > 1 ? 's' : ''} from ${weeks} ${carried.length > 1 ? 'are' : 'is'} at the top of your list. Finish them first.` });
   }
 
-  if (ws !== 'closed') {
-    for (const c of connections) {
-      const receive = c.items.filter((i) => i.kind === 'receive');
-      const give = c.items.filter((i) => i.kind === 'give');
-      if (give.length) out.push({ tone: 'warn', text: `${nameOf(c.member)} is waiting for you: ${shorten(give[0].text, 110)}`, action: 'mention', member: c.member });
-      if (receive.length) out.push({ tone: 'info', text: `You need something from ${nameOf(c.member)}: ${shorten(receive[0].text, 100)} If it is late, ask early.`, action: 'mention', member: c.member });
-      if (!give.length && !receive.length) {
-        out.push({ tone: 'info', text: `This week you work with ${nameOf(c.member)} on ${c.items.length} item${c.items.length > 1 ? 's' : ''}. Agree on details early in Weekly Chat.`, action: 'mention', member: c.member });
-      }
+  // Research board reminders (dataset vote and paper picks) until they are done.
+  if (research && ws !== 'closed') {
+    if (!research.datasetChosen && !research.votedDataset) {
+      out.push({ tone: 'warn', text: 'You have not voted for a dataset yet. Open the Research board and vote.', action: 'board' });
+    } else if (!research.datasetChosen) {
+      out.push({ tone: 'info', text: 'The dataset is not chosen yet. Agree in the team meeting, then the team leader marks it on the Research board.', action: 'board' });
+    }
+    if (research.papersMine < research.perMember) {
+      const left = research.perMember - research.papersMine;
+      out.push({ tone: 'warn', text: `Pick ${left} more paper${left > 1 ? 's' : ''} on the Research board before teammates take the ones you want.`, action: 'board' });
     }
   }
 
-  if (ws === 'upcoming') {
-    out.push({ tone: 'info', text: `This week has not started yet. Read the goal and the papers early so you can start fast.` });
+  if (!week.planned && stats.total === 0) {
+    out.push({ tone: 'info', text: 'This week is not planned yet. Add your own tasks below, or wait for the team leader to add team tasks.' });
     return out;
   }
 
-  if (remaining === 0) {
-    out.push({ tone: 'ok', text: `All ${stats.total} steps are done. Great work!` });
+  if (ws === 'upcoming') {
+    out.push({ tone: 'info', text: 'This week has not started yet. Read the goal and tasks early so you can start fast.' });
+    return out;
+  }
+
+  if (stats.total && remaining === 0) {
+    out.push({ tone: 'ok', text: `All ${stats.total} tasks are done. Great work!` });
     if (week.show[0]) out.push({ tone: 'info', text: `Prepare your Tuesday slide. Start with: ${shorten(plain(week.show[0]), 110)}` });
     if (behindMates.length) {
       out.push({ tone: 'info', text: `${behindMates.join(', ')} ${behindMates.length > 1 ? 'are' : 'is'} behind this week. Offer help in Weekly Chat.` });
@@ -60,23 +57,22 @@ export function suggestionsFor({
   }
 
   if (ws === 'closed') {
-    out.push({ tone: 'danger', text: `This week closed with ${remaining} step${remaining > 1 ? 's' : ''} unfinished. Finish them soon if a teammate depends on them.` });
-    if (next >= 0) out.push({ tone: 'info', text: `First unfinished: step ${next + 1}: ${shorten(plain(week.steps[next].html), 110)}` });
+    out.push({ tone: 'danger', text: `This week closed with ${remaining} task${remaining > 1 ? 's' : ''} unfinished. They move to the top of next week.` });
     return out;
   }
 
-  if (next >= 0) out.push({ tone: 'info', text: `Next up: step ${next + 1}: ${shorten(plain(week.steps[next].html), 120)}` });
+  if (nextItem) out.push({ tone: 'info', text: `Next up: ${shorten(taskText(nextItem), 130)}` });
 
   const pace = Math.round(weekElapsed(n, now) * 100);
   if (stats.pct + 15 < pace) {
-    out.push({ tone: 'warn', text: `You are behind the pace: ${pace}% of the week has passed and you have done ${stats.pct}%. Pick the next step now.` });
+    out.push({ tone: 'warn', text: `You are behind the pace: ${pace}% of the week has passed and you have done ${stats.pct}%. Pick the next task now.` });
   } else {
     out.push({ tone: 'ok', text: `You are on track (${stats.pct}% done, ${pace}% of the week passed).` });
   }
 
   const hoursLeft = (week.endAt - now) / 3600000;
   if (hoursLeft < 48) {
-    out.push({ tone: 'danger', text: `Less than ${hoursLeft < 24 ? '1 day' : '2 days'} left and ${remaining} step${remaining > 1 ? 's' : ''} to go. Ask in Weekly Chat if anything blocks you.` });
+    out.push({ tone: 'danger', text: `Less than ${hoursLeft < 24 ? '1 day' : '2 days'} left and ${remaining} task${remaining > 1 ? 's' : ''} to go. Ask in Weekly Chat if anything blocks you.` });
   }
 
   if (stats.blocked) {
@@ -88,17 +84,16 @@ export function suggestionsFor({
   }
 
   if (dhakaWeekday(now) === 1 && dhakaHour(now) < 12) {
-    out.push({ tone: 'warn', text: `Deadline today at 12:00 PM. Push to your branch ${BRANCH[week.member]} and open a Pull Request.` });
+    out.push({ tone: 'warn', text: 'Deadline today at 12:00 PM. Push your work to GitHub and open a Pull Request.' });
   }
   return out;
 }
 
 /**
  * Checklist for the 24-hour break after a week closes (report + faculty meeting).
- * Each item: { title, html?, items? (workbook HTML list) }
+ * Each item: { title, html?, items? (HTML list) }
  */
-export function breakInstructions(week, nextWeek, memberKey) {
-  const branch = BRANCH[memberKey];
+export function breakInstructions(week, nextWeek) {
   return [
     {
       title: 'Get your weekly report ready',
@@ -112,20 +107,19 @@ export function breakInstructions(week, nextWeek, memberKey) {
     {
       title: 'Meet the faculty and give your update',
       html: 'Tuesday progress meeting. Tell the faculty:',
-      items: week.faculty,
+      items: week.faculty.length ? week.faculty : ['What you did, your numbers, your problems and your plan for next week'],
     },
     {
       title: 'Upload your work to GitHub',
-      html: `Push to <code>${branch}</code>, open a Pull Request and add your slide to the shared deck.`,
-      items: week.github,
+      html: 'Push your notes, code and results (never datasets or weights), open a Pull Request, and add your slide to the shared deck.',
     },
     {
       title: 'Team sync (15 minutes)',
-      html: 'Meet the team in the evening, move cards on the board, and check every hand-off arrived.',
+      html: 'Meet the team in the evening and agree on next week. Check the Research board is up to date.',
     },
     nextWeek && {
       title: `Read Week ${nextWeek.week}: ${plain(nextWeek.title)}`,
-      html: `<b>Goal:</b> ${nextWeek.goal}${nextWeek.handoff ? `<br><b>Hand-off:</b> ${nextWeek.handoff}` : ''}`,
+      html: nextWeek.goal ? `<b>Goal:</b> ${nextWeek.goal}` : 'Not planned yet. Add your own tasks for it in My Work.',
     },
   ].filter(Boolean);
 }
@@ -137,33 +131,30 @@ export function todayRhythm(now, week) {
   switch (day) {
     case 1:
       return beforeNoon
-        ? `Deadline today at 12:00 PM (${fmtDeadline(week.endAt)}). Push to your branch, open a Pull Request and add your slide to the shared deck.`
+        ? `Deadline today at 12:00 PM (${fmtDeadline(week.endAt)}). Push your work, open a Pull Request and add your slide to the shared deck.`
         : 'The week has closed. Prepare your weekly report and your slide for the faculty meeting.';
     case 2:
       return beforeNoon
         ? 'Progress meeting with the faculty this morning. The next week opens at 12:00 PM.'
-        : 'New week opened at 12:00 PM. Read your goal and time plan. In the evening: a 15-minute team sync, and move cards on the board.';
+        : 'New week opened at 12:00 PM. Read the goal and tasks, and add your own tasks if you need them.';
     case 3:
     case 4:
     case 5:
       return 'Main work day (your 1.5–2.5 days happen Wed–Sat). Start long trainings overnight.';
     case 6:
-      return week.handoff
-        ? `Hand-offs are due tonight. Yours: ${plain(week.handoff)}`
-        : 'Hand-offs are due tonight (datasets and models other members need). Check if a teammate is waiting on you.';
+      return 'Finish the main work today, and share anything teammates need (dataset, results, links) in Weekly Chat.';
     default:
-      return 'Finish your steps, collect your numbers and write your part of the weekly report.';
+      return 'Finish your tasks, collect your numbers and write your part of the weekly report.';
   }
 }
 
-export function maintainItems(memberKey, week) {
-  const branch = BRANCH[memberKey];
+export function maintainItems() {
   return [
     'Post one <b>Done / Next / Blocked</b> stand-up in Weekly Chat every day.',
-    `Commit small and often on <code>${branch}</code>. Your commit history is proof of your contribution.`,
-    `Commit message format: <code>${memberKey}: what you did (week ${week})</code>.`,
+    'Keep your two papers up to date on the <b>Research board</b>: code link and a short note.',
+    'Commit small and often on your own branch. Your commit history is proof of your contribution.',
     '<b>Never commit</b> images, videos, datasets, <code>.pt</code>/<code>.onnx</code> weights or API keys. Data and weights go to Drive.',
-    `Keep paper notes in <code>docs/lit/${memberKey}.md</code> and read with the 3-pass method.`,
+    'Keep paper notes in <code>docs/lit/&lt;your-name&gt;.md</code> and read with the 3-pass method.',
     'Blocked for more than one day? Tell the team leader at once.',
     "Bring at least one new number or figure to Tuesday's meeting. A failure with an explanation is fine.",
   ];

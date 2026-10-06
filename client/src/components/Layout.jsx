@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { ChartColumnBig, House, ListChecks, LogIn, MessagesSquare, Moon, Plus, Sun, Timer } from 'lucide-react';
+import { BookOpen, ChartColumnBig, House, ListChecks, LogIn, MessagesSquare, Moon, Plus, Sun, Timer } from 'lucide-react';
 import { currentWeek, timeLeft, timeUntil } from '../../../shared/weeks.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useChat } from '../context/ChatContext.jsx';
 import { useLocalState, useNow } from '../lib/hooks.js';
 import { fmtDeadline, leftLabel } from '../lib/time.js';
-import { getWeek, MEMBER } from '../lib/workbook.js';
+import { useTeam } from '../context/TeamContext.jsx';
+import { memberLabel, weekInfo } from '../lib/plan.js';
 import QuickUpdate from './QuickUpdate.jsx';
 import { Avatar } from './ui.jsx';
 
@@ -17,7 +18,19 @@ const NAV = [
   { to: '/chat', label: 'Weekly Chat', short: 'Chat', icon: MessagesSquare },
 ];
 
-const TITLES = { '/': 'Home', '/my-work': 'My Work', '/progress': 'Progress', '/chat': 'Weekly Chat', '/login': 'Log in', '/account': 'Account' };
+// The phone menu has room for 4 items + the stand-up button; the Research board is in the top bar there.
+const BOARD_NAV = { to: '/board', label: 'Research board', icon: BookOpen };
+const SIDE_NAV = [NAV[0], NAV[1], BOARD_NAV, NAV[2], NAV[3]];
+
+const TITLES = {
+  '/': 'Home',
+  '/my-work': 'My Work',
+  '/board': 'Research board',
+  '/progress': 'Progress',
+  '/chat': 'Weekly Chat',
+  '/login': 'Log in',
+  '/account': 'Account',
+};
 
 // Light by default. Only a theme the person picks with the toggle is remembered ('theme-choice').
 function useTheme() {
@@ -46,8 +59,9 @@ export default function Layout() {
   const left = timeLeft(cw.week, now);
   const { pathname } = useLocation();
   const navigate = useNavigate();
-  const phase = getWeek('m1', cw.week)?.phase;
-  const title = TITLES[pathname] || (pathname.startsWith('/plan') ? 'Team plan' : '498R Team');
+  const team = useTeam();
+  const phase = weekInfo(cw.week, team).title;
+  const title = TITLES[pathname] || (pathname.startsWith('/plan') ? 'Original plan' : '498R Team');
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -69,7 +83,7 @@ export default function Layout() {
 
         <div className="side-label">Browse</div>
         <nav className="side-nav">
-          {NAV.map(({ to, label, icon: Icon, end }) => (
+          {SIDE_NAV.map(({ to, label, icon: Icon, end }) => (
             <NavLink key={to} to={to} end={end}>
               <Icon size={19} />
               <span>{label}</span>
@@ -107,7 +121,7 @@ export default function Layout() {
               <Avatar name={user.name} member={user.member} size={38} />
               <div>
                 <b>{user.name}</b>
-                <small>{MEMBER[user.member]?.role}</small>
+                <small>{memberLabel(user.member)}</small>
               </div>
             </Link>
           ) : (
@@ -132,6 +146,9 @@ export default function Layout() {
           <img src="/icon.svg" alt="" width="32" height="32" />
         </Link>
         <h1>{title}</h1>
+        <Link to="/board" className={`icon-btn ${pathname === '/board' ? 'on' : ''}`} aria-label="Research board">
+          <BookOpen size={18} />
+        </Link>
         <button type="button" className="icon-btn" onClick={toggleTheme} aria-label="Switch light or dark theme">
           <ThemeIcon size={18} />
         </button>

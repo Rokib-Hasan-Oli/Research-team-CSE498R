@@ -5,18 +5,24 @@ import { indexProgress } from '../lib/progress.js';
 
 const TeamContext = createContext(null);
 
-/** Team accounts and everyone's ticks, refreshed every 20 s. */
+/** Team accounts, everyone's ticks, tasks, week titles and the Research board, refreshed every 20 s. */
 export function TeamProvider({ children }) {
   const [users, setUsers] = useState([]);
   const [rows, setRows] = useState([]);
+  const [tasks, setTasks] = useState([]);
+  const [weekMeta, setWeekMeta] = useState([]);
+  const [board, setBoard] = useState({ datasets: [], papers: [], perMember: 2 });
   const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState('');
 
   const reload = useCallback(async () => {
     try {
-      const [t, p] = await Promise.all([api('/team'), api('/progress')]);
+      const [t, p, plan, b] = await Promise.all([api('/team'), api('/progress'), api('/plan'), api('/board')]);
       setUsers(t.users);
       setRows(p.progress);
+      setTasks(plan.tasks);
+      setWeekMeta(plan.weeks);
+      setBoard(b);
       setError('');
     } catch (e) {
       setError(e.message);
@@ -62,8 +68,21 @@ export function TeamProvider({ children }) {
   }, []);
 
   const value = useMemo(
-    () => ({ users, rows, index: indexProgress(rows), loaded, error, reload, applyStep, applyStatus, renameUser }),
-    [users, rows, loaded, error, reload, applyStep, applyStatus, renameUser],
+    () => ({
+      users,
+      rows,
+      index: indexProgress(rows),
+      tasks,
+      weekMeta,
+      board,
+      loaded,
+      error,
+      reload,
+      applyStep,
+      applyStatus,
+      renameUser,
+    }),
+    [users, rows, tasks, weekMeta, board, loaded, error, reload, applyStep, applyStatus, renameUser],
   );
   return <TeamContext.Provider value={value}>{children}</TeamContext.Provider>;
 }

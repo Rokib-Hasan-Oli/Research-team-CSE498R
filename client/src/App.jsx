@@ -3,6 +3,7 @@ import Layout from './components/Layout.jsx';
 import { Loading } from './components/ui.jsx';
 import { useAuth } from './context/AuthContext.jsx';
 import Account from './pages/Account.jsx';
+import Board from './pages/Board.jsx';
 import Chat from './pages/Chat.jsx';
 import Home from './pages/Home.jsx';
 import Login from './pages/Login.jsx';
@@ -25,6 +26,7 @@ export default function App() {
         <Route index element={<Home />} />
         <Route path="plan/:member/:week" element={<PlanWeek />} />
         <Route path="progress" element={<Progress />} />
+        <Route path="board" element={<Board />} />
         <Route path="login" element={<Login />} />
         <Route path="my-work" element={<RequireAuth><MyWork /></RequireAuth>} />
         <Route path="chat" element={<RequireAuth><Chat /></RequireAuth>} />

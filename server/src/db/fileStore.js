@@ -9,7 +9,7 @@ export function createFileStore(file) {
   mkdirSync(dirname(file), { recursive: true });
   // Attachment pieces are kept as files next to db.json: data/files/<fileId>/<n>.bin
   const filesDir = join(dirname(file), 'files');
-  let data = { users: [], progress: [], messages: [], files: [] };
+  let data = { users: [], progress: [], messages: [], files: [], tasks: [], board: [], meta: [] };
   let mtime = 0;
 
   // Reload if another process (e.g. the reset-password script) changed the file.
@@ -18,7 +18,7 @@ export function createFileStore(file) {
     const m = statSync(file).mtimeMs;
     if (m !== mtime) {
       data = JSON.parse(readFileSync(file, 'utf8'));
-      data.files ||= [];
+      for (const k of ['files', 'tasks', 'board', 'meta']) data[k] ||= [];
       mtime = m;
     }
   }
@@ -33,6 +33,31 @@ export function createFileStore(file) {
 
   const clone = (x) => (x == null ? null : structuredClone(x));
   const now = () => new Date().toISOString();
+
+  const toStored = (doc) => ({ ...structuredClone(doc), ...(doc.createdAt instanceof Date ? { createdAt: doc.createdAt.toISOString() } : {}) });
+
+  /** list / get / add / update / remove on one array of documents with an _id. */
+  function simpleCollection(name) {
+    return {
+      list: async () => clone(data[name]),
+      get: async (id) => clone(data[name].find((x) => x._id === id)),
+      async add(doc) {
+        data[name].push(toStored(doc));
+        save();
+      },
+      async update(id, patch) {
+        const x = data[name].find((d) => d._id === id);
+        if (x) {
+          Object.assign(x, structuredClone(patch));
+          save();
+        }
+      },
+      async remove(id) {
+        data[name] = data[name].filter((d) => d._id !== id);
+        save();
+      },
+    };
+  }
 
   function progressRow(userId, week) {
     let row = data.progress.find((p) => p.userId === userId && p.week === week);
@@ -144,6 +169,31 @@ export function createFileStore(file) {
       },
     },
 
+    tasks: simpleCollection('tasks'),
+    board: {
+      ...simpleCollection('board'),
+      async addMany(items) {
+        for (const item of items) data.board.push(toStored(item));
+        save();
+      },
+      async updateWhere(query, patch) {
+        for (const item of data.board) {
+          if (Object.entries(query).every(([k, v]) => item[k] === v)) Object.assign(item, structuredClone(patch));
+        }
+        save();
+      },
+    },
+    meta: {
+      list: async () => clone(data.meta),
+      get: async (id) => clone(data.meta.find((m) => m._id === id)),
+      async set(id, doc) {
+        const found = data.meta.find((m) => m._id === id);
+        if (found) Object.assign(found, structuredClone(doc));
+        else data.meta.push({ _id: id, ...structuredClone(doc) });
+        save();
+      },
+    },
+
     files: {
       async create(meta) {
         data.files.push({ ...structuredClone(meta), createdAt: meta.createdAt.toISOString() });
@@ -179,7 +229,7 @@ export function createFileStore(file) {
     },
   };
 
-  for (const ns of ['users', 'progress', 'messages', 'files']) {
+  for (const ns of ['users', 'progress', 'messages', 'files', 'tasks', 'board', 'meta']) {
     for (const [name, fn] of Object.entries(store[ns])) {
       store[ns][name] = (...args) => {
         sync();

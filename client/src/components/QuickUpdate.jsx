@@ -5,9 +5,9 @@ import { currentWeek } from '../../../shared/weeks.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useTeam } from '../context/TeamContext.jsx';
 import { api } from '../lib/api.js';
+import { taskText } from '../lib/plan.js';
 import { weekStats } from '../lib/progress.js';
-import { plain, shorten, siteUrl } from '../lib/text.js';
-import { getWeek } from '../lib/workbook.js';
+import { shorten, siteUrl } from '../lib/text.js';
 import { Sheet, shareOnWhatsApp, WhatsAppIcon } from './ui.jsx';
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -19,7 +19,7 @@ export function standupText({ done, next, blocked }) {
 /** Daily "Done / Next / Blocked" message, the team's daily rule from the workbook. */
 export default function QuickUpdate({ open, onClose }) {
   const { user } = useAuth();
-  const { index } = useTeam();
+  const team = useTeam();
   const navigate = useNavigate();
   const [form, setForm] = useState({ done: '', next: '', blocked: '' });
   const [alsoWhatsApp, setAlsoWhatsApp] = useState(false);
@@ -27,18 +27,17 @@ export default function QuickUpdate({ open, onClose }) {
   const [error, setError] = useState('');
 
   const cw = currentWeek();
-  const week = user ? getWeek(user.member, cw.week) : null;
-  const stats = user ? weekStats(user, cw.week, index) : null;
+  const stats = user ? weekStats(user, cw.week, team) : null;
 
   useEffect(() => {
     if (open) setError('');
   }, [open]);
 
-  if (!user || !week) return null;
+  if (!user) return null;
 
   const now = Date.now();
-  const doneToday = week.steps.filter((s) => stats.doneMap[s.id] && now - new Date(stats.doneMap[s.id]).getTime() < DAY);
-  const nextStep = week.steps.find((s) => !stats.doneMap[s.id]);
+  const doneToday = stats.items.filter((s) => stats.doneMap[s.id] && now - new Date(stats.doneMap[s.id]).getTime() < DAY);
+  const nextStep = stats.items.find((s) => !stats.doneMap[s.id]);
   const add = (field, text) =>
     setForm((f) => ({ ...f, [field]: f[field].trim() ? `${f[field].trim()}; ${text}` : text }));
 
@@ -73,8 +72,8 @@ export default function QuickUpdate({ open, onClose }) {
         {doneToday.length > 0 && (
           <div className="suggest">
             {doneToday.map((s) => (
-              <button type="button" key={s.id} className="chip-btn" onClick={() => add('done', shorten(plain(s.html), 70))}>
-                + {shorten(plain(s.html), 42)}
+              <button type="button" key={s.id} className="chip-btn" onClick={() => add('done', shorten(taskText(s), 70))}>
+                + {shorten(taskText(s), 42)}
               </button>
             ))}
           </div>
@@ -85,8 +84,8 @@ export default function QuickUpdate({ open, onClose }) {
         </label>
         {nextStep && (
           <div className="suggest">
-            <button type="button" className="chip-btn" onClick={() => add('next', shorten(plain(nextStep.html), 70))}>
-              + {shorten(plain(nextStep.html), 42)}
+            <button type="button" className="chip-btn" onClick={() => add('next', shorten(taskText(nextStep), 70))}>
+              + {shorten(taskText(nextStep), 42)}
             </button>
           </div>
         )}

@@ -5,7 +5,7 @@ import { Avatar, Card, CardTitle } from '../components/ui.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useTeam } from '../context/TeamContext.jsx';
 import { api } from '../lib/api.js';
-import { MEMBER } from '../lib/workbook.js';
+import { memberLabel } from '../lib/plan.js';
 
 const MIN = 2;
 const MAX = 10;
@@ -126,7 +126,7 @@ export default function Account() {
         <div>
           <span className="role-num">Login ID: {user.id}</span>
           <h2>{user.name}</h2>
-          <p>{MEMBER[user.member]?.role}</p>
+          <p>{memberLabel(user.member)}</p>
         </div>
         <Avatar name={user.name} member={user.member} size={72} />
       </section>

@@ -15,7 +15,9 @@ import {
 } from '../chatStorage.js';
 import { passwordError } from '../config.js';
 import { DEFAULT_PASSWORD } from '../members.js';
-import { finalIds, stepIndex, TEAM_ID } from '../workbook.js';
+import { PLAN_STEP_IDS } from '../../../shared/plan.js';
+import { finalIds, TEAM_ID } from '../workbook.js';
+import { researchRoutes, tickTarget } from './research.js';
 
 const TAGS = new Set(['general', 'help', 'update', 'standup', 'resource']);
 const MESSAGE_MAX = 2000;
@@ -127,10 +129,9 @@ export function apiRouter(store) {
       await store.progress.setStep(TEAM_ID, 0, stepId, done);
       return res.json({ ok: true });
     }
-    const step = stepIndex.get(stepId);
-    if (!step) return bad(res, 'Unknown step');
-    if (step.member !== req.user.member) return bad(res, 'You can only tick your own tasks', 403);
-    await store.progress.setStep(req.user._id, step.week, stepId, done);
+    const target = await tickTarget(store, stepId, req.user, PLAN_STEP_IDS);
+    if (target.error) return bad(res, target.error, target.status || 400);
+    await store.progress.setStep(req.user._id, target.week, stepId, done);
     res.json({ ok: true });
   });
 
@@ -346,6 +347,8 @@ export function apiRouter(store) {
     res.set({ 'Content-Type': 'application/octet-stream', 'Cache-Control': 'private, max-age=86400' });
     res.end(buf);
   });
+
+  researchRoutes(r, store, auth);
 
   r.use((req, res) => bad(res, 'Not found', 404));
   return r;

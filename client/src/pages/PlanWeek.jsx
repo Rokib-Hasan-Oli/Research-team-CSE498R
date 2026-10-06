@@ -1,31 +1,29 @@
 import { Link, Navigate, useParams } from 'react-router-dom';
-import { ArrowLeft, ArrowRight, ListChecks } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Lightbulb } from 'lucide-react';
 import { WEEKS } from '../../../shared/weeks.js';
 import { CodeSnippets, Errors, Goal, Handoff, ListBlock, Papers, Steps } from '../components/WeekBlocks.jsx';
 import { Card } from '../components/ui.jsx';
-import { useAuth } from '../context/AuthContext.jsx';
-import { useTeam } from '../context/TeamContext.jsx';
-import { weekStats } from '../lib/progress.js';
-import { fmtDeadline } from '../lib/time.js';
 import { getWeek, MEMBER, MEMBERS, SHORT } from '../lib/workbook.js';
 
-/** Read-only view of one member's week, straight from the workbook. */
+/**
+ * The original role-based workbook (498R_Team_Workbook.html), read-only.
+ * The team now follows the shared plan in My Work; this page is kept as a source of ideas for later weeks.
+ */
 export default function PlanWeek() {
   const { member, week: weekParam } = useParams();
-  const { user } = useAuth();
-  const { users, index } = useTeam();
   const n = Number(weekParam);
   const m = MEMBER[member];
   const week = getWeek(member, n);
   if (!m || !week) return <Navigate to="/" replace />;
 
-  // Show the ticks of whoever holds this role (first account with that member key).
-  const owner = users.find((u) => u.member === member);
-  const doneMap = owner ? weekStats(owner, n, index).doneMap : {};
-  const mine = user?.member === member;
-
   return (
     <div className="page">
+      <p className="banner info-static">
+        <Lightbulb size={18} />
+        <span>
+          This is the <b>original role-based workbook</b>, kept as a source of ideas. The team now follows the shared plan in <Link to="/my-work">My Work</Link>.
+        </span>
+      </p>
       <div className="plan-switch">
         <div className="seg" role="tablist" aria-label="Member">
           {MEMBERS.map((x) => (
@@ -48,15 +46,7 @@ export default function PlanWeek() {
           Member {m.num} · {m.role} · Week {n} · {week.phase}
         </span>
         <h2>{week.title}</h2>
-        <p>
-          Due {fmtDeadline(WEEKS[n - 1].end)}
-          {owner && ` · ${owner.name}`}
-        </p>
-        {mine && (
-          <Link to={`/my-work?week=${n}`} className="btn btn-light sm">
-            <ListChecks size={16} /> Open in My Work
-          </Link>
-        )}
+        <p>Original role-based plan · for ideas only</p>
       </header>
 
       <div className="split">
@@ -64,7 +54,7 @@ export default function PlanWeek() {
           <Card>
             <Goal week={week} />
             <Handoff week={week} />
-            <Steps week={week} doneMap={doneMap} />
+            <Steps week={week} />
           </Card>
           <Card>
             <ListBlock week={week} field="timePlan" />

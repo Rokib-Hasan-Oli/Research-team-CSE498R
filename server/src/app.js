@@ -3,6 +3,7 @@ import express from 'express';
 import { JWT_SECRET } from './config.js';
 import { createStore, seedMembers } from './db/index.js';
 import { apiRouter } from './routes/api.js';
+import { seedBoard } from './routes/research.js';
 
 /**
  * The API as an Express app, without app.listen().
@@ -14,6 +15,7 @@ export async function createApp() {
   }
   const store = await createStore();
   await seedMembers(store);
+  await seedBoard(store);
 
   const app = express();
   app.set('trust proxy', 1);

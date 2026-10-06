@@ -29,7 +29,7 @@ import { downloadAttachment, fileUrl, fmtBytes, isInlineImage, MAX_FILE_BYTES, u
 import { usePolling } from '../lib/hooks.js';
 import { siteUrl } from '../lib/text.js';
 import { fmtDay, fmtTime } from '../lib/time.js';
-import { SHORT } from '../lib/workbook.js';
+import { memberTag } from '../lib/plan.js';
 
 const TAGS = [
   { key: 'general', label: 'Chat' },
@@ -191,7 +191,7 @@ export default function Chat() {
           ...users
             .filter((u) => u.id !== user.id)
             .filter((u) => !mq || u.name.toLowerCase().includes(mq.toLowerCase()) || u.id.startsWith(mq.toLowerCase()))
-            .map((u) => ({ key: u.id, label: u.name, sub: SHORT[u.member], member: u.member, insert: u.name })),
+            .map((u) => ({ key: u.id, label: u.name, sub: memberTag(u.member), member: u.member, insert: u.name })),
           ...('everyone'.startsWith(mq.toLowerCase()) || 'all'.startsWith(mq.toLowerCase())
             ? [{ key: '@all', label: 'everyone', sub: 'Whole team', insert: 'everyone' }]
             : []),
@@ -574,7 +574,7 @@ export default function Chat() {
                   {showMeta && (
                     <div className="msg-meta">
                       {!mine && <b className={`c-${m.member}`}>{author}</b>}
-                      <span className="muted">{SHORT[m.member]}</span>
+                      <span className="muted">{memberTag(m.member)}</span>
                       {view === 'all' && <span className="wk-tag">W{m.week}</span>}
                       <time className="muted">{fmtTime(m.createdAt)}</time>
                       {m.pinned && (

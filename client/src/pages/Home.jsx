@@ -2,30 +2,33 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   ArrowRight,
-  ArrowRightLeft,
+  BookOpen,
   CalendarDays,
-  ChartColumnBig,
   Check,
   CircleHelp,
   Clock,
   Flag,
-  Layers,
+  Lightbulb,
   ListChecks,
   Presentation,
+  Repeat,
+  Route,
   Timer,
   Users,
-  Route,
 } from 'lucide-react';
 import { currentWeek, timeLeft, timeUntil, weekStatus, WEEKS } from '../../../shared/weeks.js';
+import BoardSummary from '../components/BoardSummary.jsx';
+import { TaskList } from '../components/TaskList.jsx';
 import { Collapse } from '../components/WeekBlocks.jsx';
-import { Bar, Card, CardTitle, CodeBlock, Html, MemberTag } from '../components/ui.jsx';
+import { Bar, Card, CardTitle, CodeBlock, Html } from '../components/ui.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useTeam } from '../context/TeamContext.jsx';
 import { api } from '../lib/api.js';
 import { useNow } from '../lib/hooks.js';
+import { boardWeek, CYCLE_WEEKS, PAPERS_PER_MEMBER, teamTasks, weekInfo } from '../lib/plan.js';
 import { weekStats } from '../lib/progress.js';
 import { fmtDate, fmtDeadline, leftLabel } from '../lib/time.js';
-import { HANDOFFS, MEMBERS, SHORT, TOTAL_STEPS, workbook } from '../lib/workbook.js';
+import { workbook } from '../lib/workbook.js';
 
 const TEAM_ID = 'team';
 
@@ -36,15 +39,15 @@ function Hero({ cw, left }) {
         <span className="eyebrow">{workbook.eyebrow}</span>
         <h1>Real-Time Bangla License Plate Recognition</h1>
         <p>
-          {MEMBERS.length} members, {WEEKS.length} weeks, 1.5–2.5 days of work per member per week. Open your week, tick
-          the steps as you finish them, and the whole team sees the progress live.
+          For Weeks 1–{CYCLE_WEEKS}, everyone does the same research cycle every week: choose the dataset together, pick {PAPERS_PER_MEMBER} papers each, read and
+          take notes, find the code, train the model and compare the results. Tick your tasks and the team sees the progress live.
         </p>
         <div className="hero-actions">
           <Link to="/my-work" className="btn btn-light">
             <ListChecks size={18} /> My work
           </Link>
-          <Link to="/progress" className="btn btn-ghost-light">
-            <ChartColumnBig size={18} /> Team progress
+          <Link to="/board" className="btn btn-ghost-light">
+            <BookOpen size={18} /> Research board
           </Link>
         </div>
       </div>
@@ -76,10 +79,11 @@ function Hero({ cw, left }) {
 }
 
 function Stats({ cw, left }) {
+  const { users, board } = useTeam();
   const items = [
-    { icon: Users, value: MEMBERS.length, label: 'Members' },
+    { icon: Users, value: users.length || 4, label: 'Members' },
     { icon: CalendarDays, value: WEEKS.length, label: 'Weeks' },
-    { icon: ListChecks, value: TOTAL_STEPS, label: 'Task steps' },
+    { icon: BookOpen, value: board.papers.length, label: 'Papers picked' },
     {
       icon: Clock,
       value: left.days,
@@ -99,9 +103,14 @@ function Stats({ cw, left }) {
   );
 }
 
-function ThisWeek({ cw, now }) {
-  const { users, index } = useTeam();
-  const row = workbook.matrix.find((m) => m.week === cw.week);
+function ThisWeek({ cw }) {
+  const team = useTeam();
+  const { users } = team;
+  const week = weekInfo(cw.week, team);
+  const items = [
+    ...week.steps.map((s) => ({ id: s.id, html: s.html, kind: 'plan' })),
+    ...teamTasks(cw.week, team).map((t) => ({ id: t._id, text: t.text, kind: 'team' })),
+  ];
   return (
     <Card className="this-week">
       <CardTitle
@@ -114,27 +123,22 @@ function ThisWeek({ cw, now }) {
           )
         }
       >
-        {cw.status === 'break' ? `Break · W${cw.week} closed, report time` : `This week · W${cw.week} ${row?.phase}`}
+        {cw.status === 'break' ? `Break · W${cw.week} closed, report time` : `This week · W${cw.week}: ${week.title}`}
       </CardTitle>
       <div className="tw-grid">
         <div>
-          <div className="label">Team shows on Tuesday</div>
-          <p className="lead">{row?.teamShows}</p>
-          <div className="tw-tasks">
-            {MEMBERS.map((m) => (
-              <Link key={m.key} to={`/plan/${m.key}/${cw.week}`} className={`tw-task b-${m.key}`}>
-                <MemberTag member={m.key} />
-                <span>{row?.tasks[m.key]}</span>
-                <ArrowRight size={16} />
-              </Link>
-            ))}
-          </div>
+          {week.goal && <Html as="p" className="lead" html={week.goal} />}
+          <div className="label">Everyone's tasks</div>
+          {items.length ? <TaskList items={items} readOnly /> : <p className="muted small">Not planned yet. Members can add their own tasks in My Work.</p>}
+          <Link to="/my-work" className="link tw-open">
+            Open My Work to tick them <ArrowRight size={15} />
+          </Link>
         </div>
         <div className="tw-progress">
           <div className="label">Live team progress</div>
           {users.length === 0 && <p className="muted small">No accounts yet.</p>}
           {users.map((u) => {
-            const s = weekStats(u, cw.week, index);
+            const s = weekStats(u, cw.week, team);
             return (
               <div key={u.id} className="mini-row">
                 <span className={`dot-m c-${u.member}`} />
@@ -155,16 +159,18 @@ function ThisWeek({ cw, now }) {
 }
 
 function Timeline({ now, cw }) {
+  const team = useTeam();
   return (
     <div className="timeline" role="list">
-      {workbook.matrix.map((m) => {
-        const st = weekStatus(m.week, now);
+      {WEEKS.map((w) => {
+        const st = weekStatus(w.week, now);
+        const info = weekInfo(w.week, team);
         return (
-          <div key={m.week} role="listitem" className={`tl-item tl-${st} ${m.week === cw.week ? 'current' : ''}`}>
-            <span className="tl-num">{st === 'closed' ? <Check size={16} strokeWidth={3} /> : `W${m.week}`}</span>
-            <b>{m.phase}</b>
+          <div key={w.week} role="listitem" className={`tl-item tl-${st} ${w.week === cw.week ? 'current' : ''} ${info.planned ? '' : 'tl-tbd'}`}>
+            <span className="tl-num">{st === 'closed' ? <Check size={16} strokeWidth={3} /> : `W${w.week}`}</span>
+            <b>{info.title}</b>
             <small>
-              {fmtDate(WEEKS[m.week - 1].start)} → {fmtDate(WEEKS[m.week - 1].end)}, 12 PM
+              {fmtDate(w.start)} → {fmtDate(w.end)}, 12 PM
             </small>
           </div>
         );
@@ -173,101 +179,20 @@ function Timeline({ now, cw }) {
   );
 }
 
-function Roles({ cw }) {
+function HowItWorks() {
+  const cards = [
+    { icon: Repeat, title: `Same cycle in Weeks 1–${CYCLE_WEEKS}`, text: `Dataset together → ${PAPERS_PER_MEMBER} papers each → notes → code → train → compare.` },
+    { icon: ListChecks, title: 'Suggested + your own tasks', text: 'Use the suggested tasks, add your own in My Work, and tick them as you finish.' },
+    { icon: BookOpen, title: 'Research board', text: 'Vote for the dataset each week and pick your papers. No paper is picked twice.' },
+    { icon: Lightbulb, title: 'Weeks 5–7 come later', text: 'The team leader adds them in the app when the plan is ready.' },
+  ];
   return (
-    <div className="roles">
-      {MEMBERS.map((m) => (
-        <Link key={m.key} to={`/plan/${m.key}/${cw.week}`} className={`role-card g-${m.key}`}>
-          <span className="role-num">Member {m.num}</span>
-          <h3>{m.role}</h3>
-          <p>{m.summary}</p>
-          <dl>
-            <dt>Papers</dt>
-            <dd>{m.papers}</dd>
-            <dt>Time</dt>
-            <dd>{m.time}</dd>
-          </dl>
-          <span className="role-open">
-            Open plan <ArrowRight size={16} />
-          </span>
-        </Link>
-      ))}
-    </div>
-  );
-}
-
-function Matrix({ cw }) {
-  return (
-    <>
-      <div className="matrix-wrap">
-        <table className="matrix">
-          <thead>
-            <tr>
-              <th>Week</th>
-              {MEMBERS.map((m) => (
-                <th key={m.key}>
-                  <MemberTag member={m.key} short={false} /> {m.role}
-                </th>
-              ))}
-              <th>Team shows on Tuesday</th>
-            </tr>
-          </thead>
-          <tbody>
-            {workbook.matrix.map((row) => (
-              <tr key={row.week} className={row.week === cw.week ? 'current' : ''}>
-                <th scope="row">
-                  <span className="wk-badge sm">W{row.week}</span>
-                  <span className="wk-phase">{row.phase}</span>
-                </th>
-                {MEMBERS.map((m) => (
-                  <td key={m.key}>
-                    <Link to={`/plan/${m.key}/${row.week}`} className={`cell-link c-${m.key}`}>
-                      {row.tasks[m.key]}
-                    </Link>
-                  </td>
-                ))}
-                <td className="muted">{row.teamShows}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-
-      <div className="matrix-mobile">
-        {workbook.matrix.map((row) => (
-          <Collapse
-            key={row.week}
-            title={`W${row.week} · ${row.phase}`}
-            icon={row.week === cw.week ? Flag : CalendarDays}
-            defaultOpen={row.week === cw.week}
-          >
-            <div className="mm-list">
-              {MEMBERS.map((m) => (
-                <Link key={m.key} to={`/plan/${m.key}/${row.week}`} className={`tw-task b-${m.key}`}>
-                  <MemberTag member={m.key} />
-                  <span>{row.tasks[m.key]}</span>
-                  <ArrowRight size={16} />
-                </Link>
-              ))}
-              <p className="muted small">
-                <b>Team shows:</b> {row.teamShows}
-              </p>
-            </div>
-          </Collapse>
-        ))}
-      </div>
-    </>
-  );
-}
-
-function Handoffs({ cw }) {
-  return (
-    <div className="handoffs">
-      {HANDOFFS.map((h, i) => (
-        <div key={i} className={`handoff-row ${h.week === cw.week ? 'current' : ''}`}>
-          <span className="wk-badge sm">W{h.week}</span>
-          <MemberTag member={h.member} />
-          <Html as="p" html={h.html} />
+    <div className="how-grid">
+      {cards.map(({ icon: Icon, title, text }) => (
+        <div key={title} className="how-card">
+          <Icon size={20} />
+          <b>{title}</b>
+          <span>{text}</span>
         </div>
       ))}
     </div>
@@ -332,37 +257,28 @@ function FinalChecklist() {
 }
 
 export default function Home() {
+  const { user } = useAuth();
   const now = useNow(30000);
   const cw = currentWeek(now);
   // Between weeks, count down to the next week instead of the closed one.
   const left = cw.status === 'break' || cw.status === 'not-started' ? timeUntil(cw.next.start, now) : timeLeft(cw.week, now);
+  const bw = boardWeek(now);
   return (
     <div className="page">
       <Hero cw={cw} left={left} />
       <Stats cw={cw} left={left} />
-      <ThisWeek cw={cw} now={now} />
+      <HowItWorks />
+      <div className="split">
+        <div className="col-main">
+          <ThisWeek cw={cw} />
+        </div>
+        <div className="col-side">{bw <= CYCLE_WEEKS && <BoardSummary user={user} week={bw} />}</div>
+      </div>
 
       <h2 className="section-title">
         <Route size={20} /> 7-week road map
       </h2>
       <Timeline now={now} cw={cw} />
-
-      <h2 className="section-title">
-        <Users size={20} /> Who does what
-      </h2>
-      <Roles cw={cw} />
-
-      <h2 className="section-title">
-        <Layers size={20} /> 7 weeks at a glance
-      </h2>
-      <p className="muted section-sub">Tap any task to see its full plan: goal, steps, code, papers, tips and warnings.</p>
-      <Matrix cw={cw} />
-
-      <h2 className="section-title">
-        <ArrowRightLeft size={20} /> Hand-offs between members
-      </h2>
-      <p className="muted section-sub">Work one member must give to another. Late hand-offs block teammates, so they come first.</p>
-      <Handoffs cw={cw} />
 
       <h2 className="section-title">
         <Clock size={20} /> How we work
@@ -386,7 +302,7 @@ export default function Home() {
         </Card>
       </div>
       <p className="muted small center footer-note">
-        {SHORT.m1} · {SHORT.m2} · {SHORT.m3} · {SHORT.m4} — CSE/EEE/ETE 498R, NSU ECE
+        CSE/EEE/ETE 498R, NSU ECE · Looking for ideas for later weeks? See the <Link to="/plan/m1/1">original role-based plan</Link>.
       </p>
     </div>
   );

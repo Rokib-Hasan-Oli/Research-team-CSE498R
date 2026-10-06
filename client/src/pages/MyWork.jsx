@@ -1,15 +1,14 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   Ban,
-  BookOpen,
-  Bug,
-  CalendarDays,
-  Code,
+  CalendarClock,
   Footprints,
   Hand,
+  History,
   KeyRound,
   Lightbulb,
+  ListChecks,
   Package,
   Pencil,
   Repeat,
@@ -20,21 +19,22 @@ import {
   Users,
 } from 'lucide-react';
 import { currentWeek, timeLeft, weekElapsed, weekStatus, WEEKS } from '../../../shared/weeks.js';
+import BoardSummary from '../components/BoardSummary.jsx';
 import BreakView from '../components/BreakView.jsx';
-import Connections from '../components/Connections.jsx';
 import NameForm, { isDefaultName } from '../components/NameForm.jsx';
-import { CarriedSteps, CodeSnippets, Collapse, Errors, Goal, Handoff, ListBlock, Papers, Steps } from '../components/WeekBlocks.jsx';
+import { AddTask, TaskList } from '../components/TaskList.jsx';
+import { Collapse, ListBlock } from '../components/WeekBlocks.jsx';
 import { Bar, Card, CardTitle, Html, Ring, Sheet } from '../components/ui.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useChat } from '../context/ChatContext.jsx';
 import { useTeam } from '../context/TeamContext.jsx';
 import { api } from '../lib/api.js';
-import { connectionsFor } from '../lib/connections.js';
 import { maintainItems, suggestionsFor, todayRhythm } from '../lib/guidance.js';
 import { useNow } from '../lib/hooks.js';
+import { CYCLE_WEEKS, weekInfo } from '../lib/plan.js';
 import { carriedSteps, statusOf, weekStats } from '../lib/progress.js';
 import { fmtDeadline, leftLabel } from '../lib/time.js';
-import { getWeek, MEMBER, workbook } from '../lib/workbook.js';
+import { workbook } from '../lib/workbook.js';
 
 const TABS = [
   { key: 'you', label: 'For you', icon: Sparkles },
@@ -123,7 +123,7 @@ function BlockedCard({ user, n, stats }) {
             <button
               type="button"
               className="btn btn-primary sm"
-              onClick={() => navigate('/chat', { state: { prefill: `Help needed (W${n}): ${stats.note || ''}`.trim(), tag: 'help' } })}
+              onClick={() => navigate('/chat', { state: { prefill: `Help needed (W${n}): ${stats.note || ''}`.trim(), tag: 'help', week: n } })}
             >
               <Hand size={15} /> Ask in chat
             </button>
@@ -161,7 +161,7 @@ function BlockedCard({ user, n, stats }) {
   );
 }
 
-function Guidance({ week, stats, now, memberKey, onAction, ...extra }) {
+function Guidance({ week, stats, now, onAction, ...extra }) {
   const [tab, setTab] = useState('you');
   const items = suggestionsFor({ week, stats, now, ...extra });
   const rhythm = workbook.guides[0];
@@ -182,7 +182,7 @@ function Guidance({ week, stats, now, memberKey, onAction, ...extra }) {
                 {s.text}
                 {s.action && (
                   <button type="button" className="advice-btn" onClick={() => onAction(s)}>
-                    {s.action === 'chat' ? 'Open chat' : 'Message'} →
+                    {s.action === 'chat' ? 'Open chat' : s.action === 'board' ? 'Open Research board' : 'Message'} →
                   </button>
                 )}
               </li>
@@ -191,10 +191,11 @@ function Guidance({ week, stats, now, memberKey, onAction, ...extra }) {
         )}
         {tab === 'tips' && (
           <ul className="advice">
-            {week.tips.map((h, i) => (
-              <Html as="li" key={i} className="tone-ok" html={h} />
-            ))}
-            {week.errors.length > 0 && <li className="tone-info">{week.errors.length} known errors and their fixes are listed under “Possible errors and fixes”.</li>}
+            {week.tips.length ? (
+              week.tips.map((h, i) => <Html as="li" key={i} className="tone-ok" html={h} />)
+            ) : (
+              <li className="tone-info">No tips for this week yet.</li>
+            )}
           </ul>
         )}
         {tab === 'follow' && (
@@ -213,16 +214,18 @@ function Guidance({ week, stats, now, memberKey, onAction, ...extra }) {
         )}
         {tab === 'maintain' && (
           <ul className="advice">
-            {maintainItems(memberKey, week.week).map((h, i) => (
+            {maintainItems().map((h, i) => (
               <Html as="li" key={i} className="tone-info" html={h} />
             ))}
           </ul>
         )}
         {tab === 'warn' && (
           <ul className="advice">
-            {week.warnings.map((h, i) => (
-              <Html as="li" key={i} className="tone-danger" html={h} />
-            ))}
+            {week.warnings.length ? (
+              week.warnings.map((h, i) => <Html as="li" key={i} className="tone-danger" html={h} />)
+            ) : (
+              <li className="tone-info">No warnings for this week yet.</li>
+            )}
           </ul>
         )}
       </div>
@@ -230,9 +233,53 @@ function Guidance({ week, stats, now, memberKey, onAction, ...extra }) {
   );
 }
 
+/** Team leader: set the title and goal of a week (mainly for weeks that are not planned yet). */
+function WeekEditor({ open, onClose, week, custom, onSaved }) {
+  const [f, setF] = useState({ title: '', goal: '' });
+  const [error, setError] = useState('');
+  useEffect(() => {
+    if (open) setF({ title: custom?.title || '', goal: custom?.goal || '' });
+  }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
+  return (
+    <Sheet open={open} onClose={onClose} title={`Edit Week ${week.week}`}>
+      <form
+        className="form"
+        onSubmit={async (e) => {
+          e.preventDefault();
+          try {
+            await api(`/weeks/${week.week}`, { method: 'PUT', body: f });
+            await onSaved();
+            onClose();
+          } catch (err) {
+            setError(err.message);
+          }
+        }}
+      >
+        <p className="muted small">
+          {week.builtIn
+            ? 'This week already has a built-in plan. A title and goal here replace the built-in ones for everyone.'
+            : 'Give this week a title and goal. Then add team tasks in the “Suggested for everyone” list.'}
+        </p>
+        <label className="field">
+          <span>Week title</span>
+          <input value={f.title} maxLength={80} onChange={(e) => setF({ ...f, title: e.target.value })} placeholder="e.g. Build the demo app" />
+        </label>
+        <label className="field">
+          <span>Goal</span>
+          <textarea rows={3} maxLength={300} value={f.goal} onChange={(e) => setF({ ...f, goal: e.target.value })} placeholder="What should be finished by the end of the week?" />
+        </label>
+        <p className="muted small">Leave both empty to go back to the built-in text.</p>
+        {error && <p className="form-error">{error}</p>}
+        <button className="btn btn-primary">Save week</button>
+      </form>
+    </Sheet>
+  );
+}
+
 export default function MyWork() {
   const { user } = useAuth();
-  const { users, index, applyStep } = useTeam();
+  const team = useTeam();
+  const { users, board, applyStep, reload } = team;
   const { unreadMentions } = useChat();
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
@@ -242,75 +289,86 @@ export default function MyWork() {
   // Between weeks (and after the last one) My Work shows the break screen unless a week is picked.
   const onBreak = !requested && (cw.status === 'break' || cw.status === 'finished');
   const n = Math.min(WEEKS.length, Math.max(1, requested || cw.week));
-  const base = getWeek(user.member, n);
-  const week = useMemo(() => ({ ...base, endAt: WEEKS[n - 1].end }), [base, n]);
-  const stats = weekStats(user, n, index);
+  const week = weekInfo(n, team);
+  const stats = weekStats(user, n, team);
   const [busy, setBusy] = useState(null);
   const [error, setError] = useState('');
   const [nameOpen, setNameOpen] = useState(false);
-  const member = MEMBER[user.member];
+  const [weekEdit, setWeekEdit] = useState(false);
 
   const isOpen = weekStatus(n, now) === 'open';
-  const carried = isOpen ? carriedSteps(user, n, index, now) : [];
-  // Carried steps ticked during this visit stay visible as done, so the list doesn't jump.
+  const carried = isOpen ? carriedSteps(user, n, team, now) : [];
+  // Carried tasks ticked during this visit stay visible as done, so the list doesn't jump.
   const [keptCarried, setKeptCarried] = useState({});
   useEffect(() => setKeptCarried({}), [n]);
   const openIds = new Set(carried.map((c) => c.id));
   const keptDone = Object.values(keptCarried).filter((s) => !openIds.has(s.id));
-  const carriedShown = [...carried, ...keptDone].sort((a, b) => a.week - b.week || a.num - b.num);
+  const carriedShown = [...carried, ...keptDone]
+    .sort((a, b) => a.week - b.week || a.num - b.num)
+    .map((c) => ({ ...c, badge: `W${c.week}` }));
   const carriedDone = Object.fromEntries(keptDone.map((s) => [s.id, true]));
-  const connections = useMemo(() => connectionsFor(user.member, n), [user.member, n]);
-  const mateOf = (memberKey) => users.find((u) => u.member === memberKey && u.id !== user.id);
-  const nameOf = (memberKey) => mateOf(memberKey)?.name || memberKey.toUpperCase();
 
   const mates = users.filter((u) => u.id !== user.id);
-  const mateStats = mates.map((u) => ({ u, s: weekStats(u, n, index) }));
-  const teamAvg = users.length
-    ? Math.round(users.reduce((sum, u) => sum + weekStats(u, n, index).pct, 0) / users.length)
-    : null;
-  const behindMates = mateStats
-    .filter(({ s }) => ['behind', 'blocked', 'late'].includes(statusOf(s, n, now).key))
-    .map(({ u }) => u.name);
+  const mateStats = mates.map((u) => ({ u, s: weekStats(u, n, team) }));
+  const teamAvg = users.length ? Math.round(users.reduce((sum, u) => sum + weekStats(u, n, team).pct, 0) / users.length) : null;
+  const behindMates = mateStats.filter(({ s }) => ['behind', 'blocked', 'late'].includes(statusOf(s, n, now).key)).map(({ u }) => u.name);
+  // This week's Research board (dataset vote + paper picks), for the reminders in "For you".
+  const research = {
+    papersMine: board.papers.filter((p) => p.userId === user.id && p.week === n).length,
+    perMember: board.perMember || 2,
+    datasetChosen: board.datasets.some((d) => (d.chosenWeeks || []).includes(n)),
+    votedDataset: board.datasets.some((d) => d.votes?.[n]?.includes(user.id)),
+  };
 
-  // stepWeek: the week a step belongs to (carried-over steps belong to an earlier week).
-  const toggle = async (stepId, done, stepWeek = n) => {
-    setBusy(stepId);
-    applyStep(user.id, stepWeek, stepId, done);
+  const toggle = async (item, done) => {
+    setBusy(item.id);
+    applyStep(user.id, item.week, item.id, done);
     try {
-      await api('/progress/step', { method: 'PUT', body: { stepId, done } });
+      await api('/progress/step', { method: 'PUT', body: { stepId: item.id, done } });
       setError('');
     } catch (e) {
-      applyStep(user.id, stepWeek, stepId, !done);
+      applyStep(user.id, item.week, item.id, !done);
       setError(e.message);
     } finally {
       setBusy(null);
     }
   };
-
-  const toggleCarried = (step, done) => {
-    if (done) setKeptCarried((k) => ({ ...k, [step.id]: step }));
-    toggle(step.id, done, step.week);
+  const toggleCarried = (item, done) => {
+    if (done) setKeptCarried((k) => ({ ...k, [item.id]: item }));
+    toggle(item, done);
   };
 
-  const messageMate = (mate) => navigate('/chat', { state: { prefill: `@${mate.name} `, week: n } });
+  const addTask = async (scope, text) => {
+    await api('/tasks', { method: 'POST', body: { week: n, text, scope } });
+    await reload();
+  };
+  const editTask = async (item, text) => {
+    try {
+      await api(`/tasks/${item.id}`, { method: 'PATCH', body: { text } });
+      await reload();
+    } catch (e) {
+      setError(e.message);
+    }
+  };
+  const deleteTask = async (item) => {
+    try {
+      await api(`/tasks/${item.id}`, { method: 'DELETE' });
+      await reload();
+    } catch (e) {
+      setError(e.message);
+    }
+  };
+
   const onAction = (s) => {
-    if (s.action === 'chat') return navigate('/chat', { state: { week: s.week } });
-    const mate = mateOf(s.member);
-    if (mate) messageMate(mate);
-    else navigate('/chat', { state: { week: n } });
+    if (s.action === 'chat') navigate('/chat', { state: { week: s.week } });
+    else if (s.action === 'board') navigate('/board');
   };
-
-  if (!base) {
-    return (
-      <div className="page narrow">
-        <Card>Your account is not linked to a workbook role (m1–m4). Ask the team leader to fix it in server/src/members.js.</Card>
-      </div>
-    );
-  }
 
   const firstName = user.name.split(' ')[0];
   const allDone = stats.total > 0 && stats.done === stats.total;
   const betweenWeeks = cw.status === 'break' || cw.status === 'finished';
+  const suggested = stats.items.filter((i) => i.kind !== 'own');
+  const own = stats.items.filter((i) => i.kind === 'own');
 
   const banners = (
     <>
@@ -337,7 +395,7 @@ export default function MyWork() {
         </button>
       )}
       {WEEKS.map((w) => {
-        const s = weekStats(user, w.week, index);
+        const s = weekStats(user, w.week, team);
         const isNow = cw.status === 'open' && w.week === cw.week;
         return (
           <button
@@ -365,7 +423,7 @@ export default function MyWork() {
       <div className="page">
         {banners}
         {weekChips}
-        <BreakView user={user} cw={cw} now={now} index={index} users={users} />
+        <BreakView user={user} cw={cw} now={now} team={team} />
         {nameSheet}
       </div>
     );
@@ -378,7 +436,7 @@ export default function MyWork() {
       <section className={`greet g-${user.member}`}>
         <div>
           <span className="role-num">
-            {member.role} · Week {n} · {week.phase}
+            Week {n} · {week.title}
           </span>
           <h2>
             Hey {firstName}!
@@ -386,7 +444,7 @@ export default function MyWork() {
               <Pencil size={15} />
             </button>
           </h2>
-          <p>{week.title}</p>
+          <p>{stats.total ? `${stats.done} of ${stats.total} tasks done` : 'No tasks yet for this week'}</p>
           <span className="greet-due">
             <Timer size={14} />
             {isOpen
@@ -404,40 +462,85 @@ export default function MyWork() {
       <div className="mw-grid">
         <div className="mw-steps col-main">
           <Card>
-            <CarriedSteps steps={carriedShown} doneMap={carriedDone} onToggle={toggleCarried} busy={busy} />
-            <Goal week={week} />
-            <Handoff week={week} />
-            {allDone && <div className="celebrate">🎉 Week {n} complete! Every step is ticked.</div>}
-            <Steps week={week} doneMap={stats.doneMap} onToggle={toggle} busy={busy} />
+            {carriedShown.length > 0 && (
+              <div className="carried">
+                <div className="steps-head">
+                  <h4>
+                    <History size={17} /> Carried over from earlier weeks
+                  </h4>
+                  <span className={`chip ${carried.length ? 'st-late' : 'st-done'}`}>{carried.length ? `${carried.length} left` : 'All caught up'}</span>
+                </div>
+                <p className="muted small">These were not finished before their deadline. Do them first.</p>
+                <TaskList items={carriedShown} doneMap={carriedDone} onToggle={toggleCarried} busy={busy} numbered={false} />
+              </div>
+            )}
+
+            <div className="week-head">
+              <div>
+                <small className="label">Goal of the week</small>
+                {week.goal ? <Html as="p" className="week-goal" html={week.goal} /> : <p className="week-goal muted">Not planned yet.</p>}
+              </div>
+              {user.isLeader && (
+                <button type="button" className="btn btn-soft sm" onClick={() => setWeekEdit(true)}>
+                  <CalendarClock size={14} /> Edit week
+                </button>
+              )}
+            </div>
+
+            {allDone && <div className="celebrate">🎉 Week {n} complete! Every task is ticked.</div>}
+
+            <div className="steps-head">
+              <h4>
+                <ListChecks size={17} /> Suggested for everyone
+              </h4>
+              <span className="muted small">
+                {suggested.filter((i) => stats.doneMap[i.id]).length}/{suggested.length} done
+              </span>
+            </div>
+            {suggested.length ? (
+              <TaskList
+                items={suggested}
+                doneMap={stats.doneMap}
+                onToggle={toggle}
+                busy={busy}
+                canManage={(item) => item.kind === 'team' && user.isLeader}
+                onEdit={editTask}
+                onDelete={deleteTask}
+              />
+            ) : (
+              <p className="muted small empty-tasks">
+                {week.planned ? 'No suggested tasks.' : 'This week is not planned yet. The team leader will add tasks later. You can add your own below.'}
+              </p>
+            )}
+            {user.isLeader && <AddTask placeholder={`Add a task for everyone in Week ${n}…`} label="Team task" onAdd={(t) => addTask('team', t)} />}
+
+            <div className="steps-head own-head">
+              <h4>
+                <UserRound size={17} /> My own tasks
+              </h4>
+              <span className="muted small">
+                {own.filter((i) => stats.doneMap[i.id]).length}/{own.length} done
+              </span>
+            </div>
+            {own.length > 0 && (
+              <TaskList items={own} doneMap={stats.doneMap} onToggle={toggle} busy={busy} canManage={() => true} onEdit={editTask} onDelete={deleteTask} numbered={false} />
+            )}
+            <AddTask placeholder={own.length ? 'Add another task…' : 'Add your own task, e.g. “Run paper 1 code on Colab”'} onAdd={(t) => addTask('own', t)} />
             {error && <p className="form-error">{error}</p>}
           </Card>
-        </div>
 
-        <div className="mw-more col-main">
-          <Card>
-            <ListBlock week={week} field="timePlan" />
-          </Card>
+          {n <= CYCLE_WEEKS && <BoardSummary user={user} week={n} />}
 
-          <Collapse title="What to deliver" icon={Package} defaultOpen>
-            <ListBlock week={week} field="show" />
-            <ListBlock week={week} field="faculty" />
-            <ListBlock week={week} field="github" />
-            <ListBlock week={week} field="expected" />
-          </Collapse>
-          {week.papers.length > 0 && (
-            <Collapse title="Papers to read" icon={BookOpen} count={week.papers.length}>
-              <Papers week={week} />
+          {(week.timePlan.length > 0 || week.show.length > 0) && (
+            <Collapse title="Time plan and what to show" icon={Package} defaultOpen={false}>
+              <ListBlock week={week} field="timePlan" />
+              <ListBlock week={week} field="show" />
+              <ListBlock week={week} field="faculty" />
             </Collapse>
           )}
-          {week.code.length > 0 && (
-            <Collapse title="Code you can start from" icon={Code} count={week.code.length}>
-              <CodeSnippets week={week} />
-            </Collapse>
-          )}
-          <Collapse title="Possible errors and fixes" icon={Bug} count={week.errors.length}>
-            <Errors week={week} />
-          </Collapse>
         </div>
+
+        <div className="mw-more col-main" />
 
         <div className="mw-side col-side">
           <Countdown n={n} now={now} />
@@ -445,16 +548,13 @@ export default function MyWork() {
             week={week}
             stats={stats}
             now={now}
-            memberKey={user.member}
             onAction={onAction}
             behindMates={behindMates}
             teamAvg={teamAvg}
             carried={carried}
-            connections={connections}
             mentions={unreadMentions}
-            nameOf={nameOf}
+            research={n <= CYCLE_WEEKS ? research : null}
           />
-          <Connections memberKey={user.member} week={n} users={users} onMessage={messageMate} />
           <BlockedCard key={`${n}-${stats.blocked}`} user={user} n={n} stats={stats} />
           <Card>
             <CardTitle icon={Users} right={<Link to="/progress" className="link small">See all</Link>}>
@@ -476,11 +576,9 @@ export default function MyWork() {
             ))}
             {teamAvg != null && <p className="muted small">Team average this week: {teamAvg}% (the line on your bar).</p>}
           </Card>
-          <Link to={`/plan/${user.member}/${n}`} className="link small center-link">
-            <CalendarDays size={15} /> Open this week as a plain page
-          </Link>
         </div>
       </div>
+      <WeekEditor open={weekEdit} onClose={() => setWeekEdit(false)} week={week} custom={team.weekMeta.find((w) => w.week === n)} onSaved={reload} />
       {nameSheet}
     </div>
   );
