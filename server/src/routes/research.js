@@ -24,25 +24,61 @@ const normTitle = (t) => t.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
 const isLeader = (user) => publicUser(user).isLeader;
 const who = (user) => ({ id: user._id, name: user.name });
 
+/**
+ * Merge datasets that appear more than once with the same name (an early version could seed them
+ * several times when Vercel started a few copies of the API at once). Votes and chosen weeks are kept.
+ */
+async function mergeDuplicateDatasets(store) {
+  const datasets = (await store.board.list()).filter((i) => i.kind === 'dataset');
+  const groups = new Map();
+  for (const d of datasets) {
+    const key = normTitle(d.name);
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(d);
+  }
+  for (const list of groups.values()) {
+    if (list.length < 2) continue;
+    const score = (d) => (d.chosenWeeks?.length || 0) * 1000 + Object.values(d.votes || {}).flat().length;
+    const [keep, ...extra] = [...list].sort((a, b) => score(b) - score(a) || new Date(a.createdAt) - new Date(b.createdAt));
+    const votes = {};
+    const chosenWeeks = new Set();
+    for (const d of list) {
+      for (const [week, ids] of Object.entries(d.votes || {})) votes[week] = [...new Set([...(votes[week] || []), ...ids])];
+      for (const w of d.chosenWeeks || []) chosenWeeks.add(w);
+    }
+    await store.board.update(keep._id, { votes, chosenWeeks: [...chosenWeeks].sort((a, b) => a - b) });
+    for (const d of extra) await store.board.remove(d._id);
+    console.log(`[board] merged ${extra.length} duplicate(s) of "${keep.name}"`);
+  }
+}
+
 /** Put the datasets from the research plan on the board once, as starting candidates. */
 export async function seedBoard(store) {
+  await mergeDuplicateDatasets(store);
   if (await store.meta.get('seed:datasets')) return;
+  const existing = new Set((await store.board.list()).filter((i) => i.kind === 'dataset').map((d) => normTitle(d.name)));
   const now = Date.now();
-  await store.board.addMany(
-    SUGGESTED_DATASETS.map((d, i) => ({
-      _id: crypto.randomUUID(),
-      kind: 'dataset',
-      name: d.name,
-      size: d.size,
-      notes: d.notes,
-      link: d.link,
-      suggested: true,
-      addedBy: null,
-      votes: {}, // { [week]: [userId, …] }
-      chosenWeeks: [],
-      createdAt: new Date(now + i),
-    })),
-  );
+  for (const [i, d] of SUGGESTED_DATASETS.entries()) {
+    if (existing.has(normTitle(d.name))) continue;
+    try {
+      // Fixed ids: if two copies of the API seed at the same moment, the second insert fails instead of duplicating.
+      await store.board.add({
+        _id: `seed-dataset-${i + 1}`,
+        kind: 'dataset',
+        name: d.name,
+        size: d.size,
+        notes: d.notes,
+        link: d.link,
+        suggested: true,
+        addedBy: null,
+        votes: {}, // { [week]: [userId, …] }
+        chosenWeeks: [],
+        createdAt: new Date(now + i),
+      });
+    } catch (err) {
+      if (err?.code !== 11000) throw err; // 11000 = already inserted by another copy
+    }
+  }
   await store.meta.set('seed:datasets', { at: new Date() });
 }
 

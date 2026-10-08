@@ -6,7 +6,7 @@ import { useLocalState } from '../lib/hooks.js';
 import { taskText, weekInfo } from '../lib/plan.js';
 import { weekStats } from '../lib/progress.js';
 import { fmtDeadline } from '../lib/time.js';
-import { workbook } from '../lib/workbook.js';
+import { TUESDAY_UPDATE } from '../lib/guides.js';
 import { Bar, Card, CardTitle, Html, Ring } from './ui.jsx';
 
 function BigCountdown({ target, now, label }) {
@@ -162,8 +162,10 @@ export default function BreakView({ user, cw, now, team }) {
           <Card>
             <CardTitle icon={Presentation}>Tuesday update format</CardTitle>
             <ul className="guide-list">
-              {workbook.guides[3].items.map((h, i) => (
-                <Html as="li" key={i} html={h} />
+              {TUESDAY_UPDATE.steps.map((st) => (
+                <li key={st.title}>
+                  <b>{st.title}:</b> <Html html={st.html} />
+                </li>
               ))}
             </ul>
           </Card>

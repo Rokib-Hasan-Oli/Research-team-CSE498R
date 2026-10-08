@@ -8,6 +8,7 @@ import { useLocalState, useNow } from '../lib/hooks.js';
 import { fmtDeadline, leftLabel } from '../lib/time.js';
 import { useTeam } from '../context/TeamContext.jsx';
 import { memberLabel, weekInfo } from '../lib/plan.js';
+import DailyBrief from './DailyBrief.jsx';
 import QuickUpdate from './QuickUpdate.jsx';
 import WeekHealth, { WeekHealthStrip } from './WeekHealth.jsx';
 import { Avatar } from './ui.jsx';
@@ -235,6 +236,7 @@ export default function Layout() {
 
       <QuickUpdate open={quickOpen} onClose={() => setQuickOpen(false)} />
       {user && <Toasts />}
+      <DailyBrief />
     </div>
   );
 }

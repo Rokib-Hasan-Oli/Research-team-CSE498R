@@ -99,6 +99,14 @@ export function apiRouter(store) {
     res.json({ user: publicUser({ ...req.user, name }) });
   });
 
+  // The daily summary pop-up was shown: don't show it again on this date (any device).
+  r.post('/auth/brief-seen', auth, async (req, res) => {
+    const date = String(req.body?.date || '');
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return bad(res, 'Bad date');
+    await store.users.update(req.user._id, { briefSeen: date });
+    res.json({ user: publicUser({ ...req.user, briefSeen: date }) });
+  });
+
   // Team leader resets a teammate's password back to the default.
   r.post('/auth/reset', auth, async (req, res) => {
     if (!publicUser(req.user).isLeader) return bad(res, 'Only the team leader can reset passwords', 403);

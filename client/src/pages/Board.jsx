@@ -266,6 +266,249 @@ function PaperPicker({ open, onClose, papers, users, run, week }) {
   );
 }
 
+const shortUrl = (url) => {
+  try {
+    const u = new URL(url);
+    return (u.hostname.replace(/^www\./, '') + u.pathname).replace(/\/$/, '');
+  } catch {
+    return url;
+  }
+};
+
+// ---------------- Tab 1: Selection ----------------
+
+function WeekGlance({ week, board, users, perMember }) {
+  const votesFor = (d) => d.votes?.[week]?.length || 0;
+  const chosen = board.datasets.find((d) => (d.chosenWeeks || []).includes(week));
+  const leading = [...board.datasets].sort((a, b) => votesFor(b) - votesFor(a))[0];
+  const voterIds = new Set(board.datasets.flatMap((d) => d.votes?.[week] || []));
+  const weekPapers = board.papers.filter((p) => p.week === week);
+  return (
+    <Card className="glance">
+      <CardTitle icon={Trophy}>Week {week} at a glance</CardTitle>
+      <div className="glance-grid">
+        <div className={`glance-box ${chosen ? 'ok' : ''}`}>
+          <small>Dataset</small>
+          {chosen ? (
+            <b>
+              <CheckCircle2 size={16} /> {chosen.name}
+            </b>
+          ) : leading && votesFor(leading) ? (
+            <b>
+              Not chosen yet · leading: {leading.name} ({votesFor(leading)} vote{votesFor(leading) === 1 ? '' : 's'})
+            </b>
+          ) : (
+            <b>Not chosen yet · no votes</b>
+          )}
+          <div className="glance-voters">
+            {users.map((u) => (
+              <span key={u.id} className={`gv ${voterIds.has(u.id) ? 'yes' : ''}`} title={`${u.name}: ${voterIds.has(u.id) ? 'voted' : 'not voted yet'}`}>
+                <Avatar name={u.name} member={u.member} size={26} />
+              </span>
+            ))}
+            <span className="muted small">
+              {voterIds.size} of {users.length} voted
+            </span>
+          </div>
+        </div>
+        <div className="glance-box">
+          <small>Papers picked</small>
+          <b>
+            {weekPapers.length} of {users.length * perMember || 8}
+          </b>
+          <ul className="glance-papers">
+            {users.map((u) => {
+              const list = weekPapers.filter((p) => p.userId === u.id);
+              return (
+                <li key={u.id}>
+                  <span className={`dot-m c-${u.member}`} />
+                  <b>{u.name}</b>
+                  <span className="muted">{list.length ? list.map((p) => p.ref || 'own paper').join(', ') : 'nothing yet'}</span>
+                  <span className={`chip ${list.length >= perMember ? 'st-done' : 'st-upcoming'}`}>
+                    {list.length}/{perMember}
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      </div>
+    </Card>
+  );
+}
+
+// ---------------- Tab 2: all datasets ----------------
+
+function DatasetCatalog({ board, users, user, run, week }) {
+  const [q, setQ] = useState('');
+  const list = board.datasets.filter((d) => !q || `${d.name} ${d.notes} ${d.size}`.toLowerCase().includes(q.toLowerCase()));
+  const totalVotes = (d) => Object.values(d.votes || {}).flat().length;
+  return (
+    <Card>
+      <CardTitle icon={Database} right={<span className="muted small">{board.datasets.length} datasets</span>}>
+        All datasets
+      </CardTitle>
+      <div className="input-icon catalog-search">
+        <Search size={17} />
+        <input placeholder="Search datasets" value={q} onChange={(e) => setQ(e.target.value)} />
+      </div>
+      <div className="catalog">
+        {list.map((d) => (
+          <article key={d._id} className="cat-item">
+            <div className="cat-main">
+              <b className="cat-title">{d.name}</b>
+              <div className="cat-meta">
+                {d.size && <span className="chip st-upcoming">{d.size}</span>}
+                {(d.chosenWeeks || []).map((w) => (
+                  <span key={w} className="chip st-ok">
+                    Chosen for W{w}
+                  </span>
+                ))}
+                <span className="muted small">
+                  {totalVotes(d)} vote{totalVotes(d) === 1 ? '' : 's'} in total
+                </span>
+              </div>
+              {d.notes && <p className="cat-notes">{d.notes}</p>}
+              <div className="cat-links">
+                {d.link ? (
+                  <a href={d.link} target="_blank" rel="noopener noreferrer">
+                    <ExternalLink size={13} /> {shortUrl(d.link)}
+                  </a>
+                ) : (
+                  <span className="muted small">No link (collect it yourselves)</span>
+                )}
+              </div>
+              <small className="muted">{d.suggested ? 'From the research plan' : `Added by ${d.addedBy?.name || 'a teammate'}`}</small>
+            </div>
+          </article>
+        ))}
+        {list.length === 0 && <p className="muted small">No dataset matches “{q}”.</p>}
+      </div>
+      {user && <AddDataset run={run} week={week} />}
+    </Card>
+  );
+}
+
+// ---------------- Tab 3: all papers ----------------
+
+function PaperCatalog({ board, users, user, run, week, perMember }) {
+  const [q, setQ] = useState('');
+  const [topic, setTopic] = useState('all');
+  const [status, setStatus] = useState('all');
+  const pickedBy = (s) => board.papers.find((p) => (s.ref && p.ref === s.ref) || p.title.toLowerCase() === s.title.toLowerCase());
+  // The 32 papers from the research plan, plus papers members added themselves.
+  const custom = board.papers
+    .filter((p) => !p.ref)
+    .map((p) => ({ ref: '', title: p.title, year: p.year, group: 'Added by the team', link: p.link, code: p.code, hasCode: !!p.code, local: '' }));
+  const all = [...SUGGESTED_PAPERS, ...custom];
+  const groups = [...new Set(all.map((p) => p.group))];
+  const mineThisWeek = user ? board.papers.filter((p) => p.userId === user.id && p.week === week).length : 0;
+  const canPick = user && mineThisWeek < perMember;
+
+  const list = all.filter((s) => {
+    const picked = pickedBy(s);
+    if (q && !`${s.ref} ${s.title} ${s.year} ${s.group}`.toLowerCase().includes(q.toLowerCase())) return false;
+    if (topic !== 'all' && s.group !== topic) return false;
+    if (status === 'available' && picked) return false;
+    if (status === 'picked' && !picked) return false;
+    if (status === 'code' && !(s.hasCode || picked?.code)) return false;
+    return true;
+  });
+
+  return (
+    <Card>
+      <CardTitle icon={BookOpen} right={<span className="muted small">{board.papers.length} of {all.length} picked</span>}>
+        All papers
+      </CardTitle>
+      <div className="catalog-filters">
+        <div className="input-icon catalog-search">
+          <Search size={17} />
+          <input placeholder="Search title, year or #number" value={q} onChange={(e) => setQ(e.target.value)} />
+        </div>
+        <select value={topic} onChange={(e) => setTopic(e.target.value)} aria-label="Topic">
+          <option value="all">All topics</option>
+          {groups.map((g) => (
+            <option key={g} value={g}>
+              {g}
+            </option>
+          ))}
+        </select>
+        <select value={status} onChange={(e) => setStatus(e.target.value)} aria-label="Status">
+          <option value="all">All</option>
+          <option value="available">Available</option>
+          <option value="picked">Picked</option>
+          <option value="code">Has code</option>
+        </select>
+      </div>
+      {user && (
+        <p className="muted small step-hint">
+          {canPick ? `You can pick ${perMember - mineThisWeek} more for Week ${week}.` : `Your ${perMember} papers for Week ${week} are picked.`} Change the week at the top.
+        </p>
+      )}
+      <div className="catalog">
+        {list.map((s) => {
+          const picked = pickedBy(s);
+          const by = picked ? users.find((u) => u.id === picked.userId)?.name || picked.name : null;
+          const code = picked?.code || s.code;
+          return (
+            <article key={s.ref || s.title} className={`cat-item ${picked ? 'taken' : ''}`}>
+              {s.ref ? <span className="paper-num">{s.ref}</span> : <span className="paper-num">+</span>}
+              <div className="cat-main">
+                <b className="cat-title">{s.title}</b>
+                <div className="cat-meta">
+                  {s.year && <span className="chip st-upcoming">{s.year}</span>}
+                  <span className="muted small">{s.group}</span>
+                  {picked ? (
+                    <span className={`chip ${picked.userId === user?.id ? 'st-ok' : 'st-behind'}`}>
+                      {picked.userId === user?.id ? 'Yours' : `Picked by ${by}`} · W{picked.week}
+                    </span>
+                  ) : (
+                    <span className="chip st-done">Available</span>
+                  )}
+                </div>
+                <div className="cat-links">
+                  {s.link && (
+                    <a href={s.link} target="_blank" rel="noopener noreferrer">
+                      <ExternalLink size={13} /> Paper: {shortUrl(s.link)}
+                    </a>
+                  )}
+                  {code ? (
+                    <a href={code} target="_blank" rel="noopener noreferrer">
+                      <Code size={13} /> Code: {shortUrl(code)}
+                    </a>
+                  ) : (
+                    <span className="muted small">
+                      <Code size={13} /> No code link yet
+                    </span>
+                  )}
+                  {s.local && (
+                    <span className="muted small">
+                      <FolderOpen size={13} /> {s.local}
+                    </span>
+                  )}
+                </div>
+                {picked?.notes && <p className="cat-notes">“{picked.notes}”</p>}
+              </div>
+              {!picked && canPick && s.ref && (
+                <button type="button" className="btn btn-soft sm" onClick={() => run(() => api('/board/papers', { method: 'POST', body: { ref: s.ref, week } }))}>
+                  <Plus size={14} /> Pick for W{week}
+                </button>
+              )}
+            </article>
+          );
+        })}
+        {list.length === 0 && <p className="muted small">No paper matches these filters.</p>}
+      </div>
+    </Card>
+  );
+}
+
+const TABS = [
+  { key: 'selection', label: 'Selection', icon: Trophy, hint: 'This week: dataset vote and everyone’s papers' },
+  { key: 'datasets', label: 'All datasets', icon: Database, hint: 'Info and links for every dataset' },
+  { key: 'papers', label: 'All papers', icon: BookOpen, hint: 'Info and links for every paper' },
+];
+
 export default function Board() {
   const { user } = useAuth();
   const team = useTeam();
@@ -274,6 +517,12 @@ export default function Board() {
   const [picking, setPicking] = useState(false);
   const [params, setParams] = useSearchParams();
   const week = Math.min(WEEKS.length, Math.max(1, Number(params.get('week')) || boardWeek()));
+  const tab = TABS.some((t) => t.key === params.get('tab')) ? params.get('tab') : 'selection';
+  const setParam = (k, v) => {
+    const next = new URLSearchParams(params);
+    next.set(k, v);
+    setParams(next, { replace: true });
+  };
   const perMember = board.perMember || 2;
   const votesFor = (d) => d.votes?.[week]?.length || 0;
   const isChosen = (d) => (d.chosenWeeks || []).includes(week);
@@ -295,88 +544,105 @@ export default function Board() {
         </div>
         <span className="chip st-ok">{board.papers.length} papers picked so far</span>
       </div>
-      <div className="week-chips scroll" aria-label="Week">
-        {WEEKS.map((w) => (
-          <button
-            key={w.week}
-            type="button"
-            className={`wchip ${w.week === week ? 'on' : ''} ${w.week === boardWeek() ? 'now' : ''}`}
-            onClick={() => setParams({ week: String(w.week) })}
-          >
-            W{w.week}
-            {board.datasets.some((d) => (d.chosenWeeks || []).includes(w.week)) && <span className="dot ok" />}
+
+      <div className="board-tabs" role="tablist">
+        {TABS.map(({ key, label, icon: Icon, hint }, i) => (
+          <button key={key} type="button" role="tab" aria-selected={tab === key} className={tab === key ? 'on' : ''} onClick={() => setParam('tab', key)}>
+            <span className="bt-num">{i + 1}</span>
+            <Icon size={18} />
+            <span className="bt-text">
+              <b>{label}</b>
+              <small>{hint}</small>
+            </span>
           </button>
         ))}
       </div>
+
+      {tab !== 'datasets' && (
+        <div className="week-chips scroll" aria-label="Week">
+          {WEEKS.map((w) => (
+            <button key={w.week} type="button" className={`wchip ${w.week === week ? 'on' : ''} ${w.week === boardWeek() ? 'now' : ''}`} onClick={() => setParam('week', String(w.week))}>
+              W{w.week}
+              {board.datasets.some((d) => (d.chosenWeeks || []).includes(w.week)) && <span className="dot ok" />}
+            </button>
+          ))}
+        </div>
+      )}
       {error && <p className="banner warn">{error}</p>}
       {!user && <p className="banner info-static">Log in to vote, pick your papers and add code links.</p>}
 
-      <Card>
-        <CardTitle icon={Database} right={<span className="muted small">{board.datasets.length} candidates</span>}>
-          1 · Dataset for Week {week}
-        </CardTitle>
-        {chosen ? (
-          <div className="chosen-banner">
-            <CheckCircle2 size={20} />
-            <div>
-              <small>Chosen for Week {week}</small>
-              <b>{chosen.name}</b>
-              {chosen.chosenBy && <span className="muted small"> · marked by {chosen.chosenBy.name}</span>}
-            </div>
-          </div>
-        ) : (
-          <p className="muted small step-hint">
-            Look at each candidate, vote for the ones you like for Week {week}, and agree in the team meeting.{' '}
-            {user?.isLeader ? 'Then press “Choose” on the final one.' : 'The team leader then marks the choice.'}
-          </p>
-        )}
-        <div className="ds-list">
-          {datasets.map((d) => (
-            <DatasetCard key={d._id} d={d} week={week} users={users} user={user} run={run} />
-          ))}
-        </div>
-        {user && <AddDataset run={run} week={week} />}
-      </Card>
+      {tab === 'selection' && (
+        <>
+          <WeekGlance week={week} board={board} users={users} perMember={perMember} />
 
-      <Card>
-        <CardTitle icon={BookOpen} right={<span className="muted small">{weekPapers.length} of {totalSlots || 8} picked</span>}>
-          2 · Papers for Week {week} ({perMember} per member)
-        </CardTitle>
-        <p className="muted small step-hint">
-          Pick from the research plan list or add your own. Later, add the code link and a short note (key result, does the code run?) to each of your papers.
-        </p>
-        <div className="paper-grid">
-          {users.map((u) => {
-            const mine = user?.id === u.id;
-            const list = weekPapers.filter((p) => p.userId === u.id);
-            return (
-              <div key={u.id} className={`member-papers b-${u.member} ${mine ? 'mine' : ''}`}>
-                <div className="mp-head">
-                  <Avatar name={u.name} member={u.member} size={34} />
-                  <b>{mine ? `${u.name} (you)` : u.name}</b>
-                  <span className={`chip ${list.length >= perMember ? 'st-done' : 'st-upcoming'}`}>
-                    {list.length}/{perMember}
-                  </span>
+          <Card>
+            <CardTitle icon={Database} right={<button type="button" className="link small" onClick={() => setParam('tab', 'datasets')}>All dataset details →</button>}>
+              Vote for Week {week}’s dataset
+            </CardTitle>
+            {chosen ? (
+              <div className="chosen-banner">
+                <CheckCircle2 size={20} />
+                <div>
+                  <small>Chosen for Week {week}</small>
+                  <b>{chosen.name}</b>
+                  {chosen.chosenBy && <span className="muted small"> · marked by {chosen.chosenBy.name}</span>}
                 </div>
-                {list.map((p) => (
-                  <PaperCard key={p._id} p={p} mine={mine} run={run} canRemove={mine || !!user?.isLeader} />
-                ))}
-                {Array.from({ length: Math.max(0, perMember - list.length) }).map((_, i) =>
-                  mine ? (
-                    <button key={i} type="button" className="paper-slot empty mine" onClick={() => setPicking(true)}>
-                      <Plus size={16} /> Pick a paper
-                    </button>
-                  ) : (
-                    <div key={i} className="paper-slot empty">
-                      Not picked yet
-                    </div>
-                  ),
-                )}
               </div>
-            );
-          })}
-        </div>
-      </Card>
+            ) : (
+              <p className="muted small step-hint">
+                Vote for the ones you like for Week {week}, and agree in the team meeting.{' '}
+                {user?.isLeader ? 'Then press “Choose” on the final one.' : 'The team leader then marks the choice.'}
+              </p>
+            )}
+            <div className="ds-list">
+              {datasets.map((d) => (
+                <DatasetCard key={d._id} d={d} week={week} users={users} user={user} run={run} />
+              ))}
+            </div>
+          </Card>
+
+          <Card>
+            <CardTitle icon={BookOpen} right={<button type="button" className="link small" onClick={() => setParam('tab', 'papers')}>All paper details →</button>}>
+              Everyone’s papers for Week {week} ({weekPapers.length} of {totalSlots || 8})
+            </CardTitle>
+            <p className="muted small step-hint">Pick from the research plan list or add your own. Later, add the code link and a short note to each of your papers.</p>
+            <div className="paper-grid">
+              {users.map((u) => {
+                const mine = user?.id === u.id;
+                const list = weekPapers.filter((p) => p.userId === u.id);
+                return (
+                  <div key={u.id} className={`member-papers b-${u.member} ${mine ? 'mine' : ''}`}>
+                    <div className="mp-head">
+                      <Avatar name={u.name} member={u.member} size={34} />
+                      <b>{mine ? `${u.name} (you)` : u.name}</b>
+                      <span className={`chip ${list.length >= perMember ? 'st-done' : 'st-upcoming'}`}>
+                        {list.length}/{perMember}
+                      </span>
+                    </div>
+                    {list.map((p) => (
+                      <PaperCard key={p._id} p={p} mine={mine} run={run} canRemove={mine || !!user?.isLeader} />
+                    ))}
+                    {Array.from({ length: Math.max(0, perMember - list.length) }).map((_, i) =>
+                      mine ? (
+                        <button key={i} type="button" className="paper-slot empty mine" onClick={() => setPicking(true)}>
+                          <Plus size={16} /> Pick a paper
+                        </button>
+                      ) : (
+                        <div key={i} className="paper-slot empty">
+                          Not picked yet
+                        </div>
+                      ),
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </Card>
+        </>
+      )}
+
+      {tab === 'datasets' && <DatasetCatalog board={board} users={users} user={user} run={run} week={week} />}
+      {tab === 'papers' && <PaperCatalog board={board} users={users} user={user} run={run} week={week} perMember={perMember} />}
 
       <PaperPicker open={picking} onClose={() => setPicking(false)} papers={board.papers} users={users} run={run} week={week} />
     </div>

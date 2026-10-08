@@ -18,9 +18,11 @@ import {
 } from 'lucide-react';
 import { currentWeek, timeLeft, timeUntil, weekStatus, WEEKS } from '../../../shared/weeks.js';
 import BoardSummary from '../components/BoardSummary.jsx';
+import Guides from '../components/Guides.jsx';
+import { FACULTY_QA } from '../lib/guides.js';
 import { TaskList } from '../components/TaskList.jsx';
 import { Collapse } from '../components/WeekBlocks.jsx';
-import { Bar, Card, CardTitle, CodeBlock, Html } from '../components/ui.jsx';
+import { Bar, Card, CardTitle, Html } from '../components/ui.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useTeam } from '../context/TeamContext.jsx';
 import { api } from '../lib/api.js';
@@ -199,25 +201,6 @@ function HowItWorks() {
   );
 }
 
-function Guides() {
-  return (
-    <div className="guides">
-      {workbook.guides.map((g) => (
-        <Card key={g.title} className="guide">
-          <h3>{g.title}</h3>
-          <ul className="guide-list">
-            {g.items.map((h, i) => (
-              <Html as="li" key={i} html={h} />
-            ))}
-          </ul>
-          {g.note && <Html as="p" className="note" html={g.note} />}
-          {g.code && <CodeBlock caption={g.code.caption} code={g.code.code} />}
-        </Card>
-      ))}
-    </div>
-  );
-}
-
 function FinalChecklist() {
   const { user } = useAuth();
   const { index, applyStep } = useTeam();
@@ -283,6 +266,7 @@ export default function Home() {
       <h2 className="section-title">
         <Clock size={20} /> How we work
       </h2>
+      <p className="muted section-sub">Step-by-step guides for every part of the weekly cycle. Pick a topic.</p>
       <Guides />
 
       <h2 className="section-title">
@@ -293,9 +277,9 @@ export default function Home() {
         <Card>
           <CardTitle icon={CircleHelp}>Questions the faculty will likely ask</CardTitle>
           <div className="qa">
-            {workbook.final.qa.map((q) => (
+            {FACULTY_QA.map((q) => (
               <Collapse key={q.q} title={q.q}>
-                <Html as="p" html={q.a} />
+                <p>{q.a}</p>
               </Collapse>
             ))}
           </div>

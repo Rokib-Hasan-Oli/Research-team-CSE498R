@@ -34,7 +34,7 @@ import { useNow } from '../lib/hooks.js';
 import { CYCLE_WEEKS, weekInfo } from '../lib/plan.js';
 import { carriedSteps, statusOf, weekStats } from '../lib/progress.js';
 import { fmtDeadline, leftLabel } from '../lib/time.js';
-import { workbook } from '../lib/workbook.js';
+import { RHYTHM } from '../lib/guides.js';
 
 const TABS = [
   { key: 'you', label: 'For you', icon: Sparkles },
@@ -164,7 +164,6 @@ function BlockedCard({ user, n, stats }) {
 function Guidance({ week, stats, now, onAction, ...extra }) {
   const [tab, setTab] = useState('you');
   const items = suggestionsFor({ week, stats, now, ...extra });
-  const rhythm = workbook.guides[0];
   return (
     <Card className="guidance">
       <div className="tabs" role="tablist">
@@ -205,8 +204,10 @@ function Guidance({ week, stats, now, onAction, ...extra }) {
               <p>{todayRhythm(now, week)}</p>
             </div>
             <ol className="rhythm">
-              {rhythm.items.map((h, i) => (
-                <Html as="li" key={i} html={h} />
+              {RHYTHM.steps.map((st) => (
+                <li key={st.title}>
+                  <b>{st.when}</b>: <Html html={st.html} />
+                </li>
               ))}
             </ol>
             <p className="muted small">On this site each week closes Monday 12:00 PM, and the next week opens Tuesday 12:00 PM.</p>

@@ -13,6 +13,7 @@ export function publicUser(u) {
     mustChangePassword: !!u.mustChangePassword,
     isLeader: !!LEADER_ID && u._id === LEADER_ID,
     lastSeenAt: u.lastSeenAt || null,
+    briefSeen: u.briefSeen || null, // Bangladesh date (YYYY-MM-DD) the daily summary pop-up was last shown
   };
 }
 

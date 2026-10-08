@@ -19,10 +19,18 @@ These are the **suggested tasks** in My Work. Everyone can also add **their own 
 |---|---|---|
 | **Home** | No | How the team works, this week's tasks with live team progress, the Research board summary, the 7-week road map, how we work (from the workbook), final checklist and faculty Q&A. |
 | **My Work** | Yes | Your week: the goal, **Suggested for everyone** (plan + team tasks) and **My own tasks** (add, edit, delete, tick). Unfinished tasks from earlier weeks are **carried over** to the top. Live countdown, and tabs for **For you** (personal suggestions, including Research board reminders), **Tips**, **Follow**, **Maintain** and **Warnings**. Mark yourself **blocked** so the team can help. The team leader can **Edit week** and add **team tasks**. Between weeks it shows the **break screen**. |
-| **Research board** | Read: no · Change: yes | Per week: vote for the **dataset** (the leader marks the choice), and pick your **2 papers** from the 32 in the research plan (search, "has code", "PDF in Papers folder") or add your own. Add the code link and a short note to each paper as you work. |
+| **Research board** | Read: no · Change: yes | Three tabs. **1 Selection:** the week at a glance (chosen or leading dataset, who voted, everyone's picks), the dataset vote (the leader marks the choice) and everyone's 2 papers. **2 All datasets:** every dataset with size, license notes, links and the weeks it was chosen. **3 All papers:** all 32 papers from the research plan plus the team's own, with paper and code links, the PDF location in the Papers folder, who picked it, filters and a one-tap "Pick". |
 | **Progress** | No | Everyone's progress per week (suggested + own tasks): comparison bars with an "expected by now" marker, status, each member's tasks and papers, a 7-week heat map and recent activity. Share on WhatsApp. |
 | **Weekly Chat** | Yes | **All weeks in one timeline**, with week chips to filter (W1–W7) and a "to W…" picker for new messages. **Attach files up to 15 MB** (images show inline). **Pin** important messages. History is capped at **200 MB**: the oldest unpinned messages are deleted automatically, pinned messages never are. If only pinned messages are left over the limit, the team leader is asked in the chat before anything pinned is deleted. Only the team leader can delete a pinned message (with a confirmation). **@mention** teammates (type `@`, or `@everyone`). Message types, replies, 👍, "Mark solved", filters, and a WhatsApp share button on every message. |
 | **Account** | Yes | Change your password (2–10 characters) and your name (also from the ✎ in My Work). The team leader can reset a teammate's password. |
+
+### Daily summary pop-up
+
+The first time a member opens the site each day (Bangladesh date), a short 3-step pop-up shows: **1 Today** (what the weekly rhythm says to do today and the next tasks), **2 This week** (tasks done, time left, dataset vote and paper picks), **3 Team** (new messages, mentions and teammates' progress). After *Skip* or *Open My Work* it stays away until the next day, on every device.
+
+### How we work
+
+Home has step-by-step guides: the weekly rhythm, how to read a paper (3 passes), how to take notes, how to find and run the code, how to train and compare fairly, the Tuesday update and the GitHub workflow. They live in `client/src/lib/guides.js`.
 
 ### Notifications and the week health bar
 
