@@ -1,4 +1,4 @@
-// Keeps chat history (messages + attachments) under CHAT_STORAGE_LIMIT_MB (default 200 MB).
+// Keeps chat history (messages + attachments) under CHAT_STORAGE_LIMIT_MB (default 120 MB).
 //  - Over the limit, the oldest NOT pinned messages are deleted until usage is back to 90 % of the limit.
 //  - Messages from the last 24 hours are never removed automatically.
 //  - Pinned messages are never removed automatically. If only pinned messages are left over the limit,
@@ -6,7 +6,7 @@
 
 const MB = 1024 * 1024;
 
-export const LIMIT_BYTES = Math.max(0.01, Number(process.env.CHAT_STORAGE_LIMIT_MB) || 200) * MB;
+export const LIMIT_BYTES = Math.max(0.01, Number(process.env.CHAT_STORAGE_LIMIT_MB) || 120) * MB;
 const TARGET_BYTES = LIMIT_BYTES * 0.9;
 /** Uploads are refused above this, so the free Atlas database (512 MB) never fills up. */
 export const HARD_LIMIT_BYTES = LIMIT_BYTES * 1.25;

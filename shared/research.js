@@ -86,7 +86,7 @@ export const SUGGESTED_PAPERS = [
   "title": "Bengali License Plate Recognition: Unveiling Clarity with CNN and GFP-GAN (ICCIT 2023)",
   "group": "Bangla / Bangladeshi LPR",
   "link": "https://arxiv.org/abs/2312.10701",
-  "code": "https://github.com/mhtusher131/Bengali-License-Plate-Recognition",
+  "code": "https://github.com/mhtusher131/Bengali-License-Plate-Recognition_Unveling-Clarity-with-CNN-and-GFP-GAN",
   "hasCode": true,
   "local": "Papers/6_1 Bangla_Bangladeshi LPR (core)/08_2023_Bengali LPR CNN and GFP-GAN.pdf"
  },
@@ -397,7 +397,7 @@ export const SUGGESTED_DATASETS = [
   "name": "Bengali LPR character dataset",
   "size": "1,292 char images",
   "notes": "Bangla digits and characters",
-  "link": "https://github.com/mhtusher131/Bengali-License-Plate-Recognition"
+  "link": "https://github.com/mhtusher131/Bengali-License-Plate-Recognition_Unveling-Clarity-with-CNN-and-GFP-GAN"
  },
  {
   "name": "Roboflow Universe: Bangladeshi license plate",

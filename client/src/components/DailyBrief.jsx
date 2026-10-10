@@ -109,7 +109,7 @@ export default function DailyBrief() {
         <>
           <div className="brief-week">
             <Ring pct={stats.pct} size={78} stroke={8} sub={`${stats.done}/${stats.total}`} />
-            <div>
+            <div className="brief-week-info">
               <b>
                 {stats.done} of {stats.total} tasks done
               </b>

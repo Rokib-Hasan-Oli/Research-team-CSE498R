@@ -4533,7 +4533,7 @@ button.paper-slot.empty.mine:hover {
   align-items: center;
   gap: 14px;
 }
-.brief-week > div {
+.brief-week-info {
   flex: 1;
   display: flex;
   flex-direction: column;
