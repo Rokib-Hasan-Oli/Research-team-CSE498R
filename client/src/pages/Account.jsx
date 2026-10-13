@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { KeyRound, LogOut, RotateCcw, Smartphone, UserRound } from 'lucide-react';
+import { Check, Copy, KeyRound, LogOut, RotateCcw, Shuffle, Smartphone, UserRound } from 'lucide-react';
 import NameForm from '../components/NameForm.jsx';
 import NotifySettings from '../components/NotifySettings.jsx';
 import { Avatar, Card, CardTitle } from '../components/ui.jsx';
@@ -77,30 +77,75 @@ function PasswordForm() {
   );
 }
 
+/** A short temporary password like "lpr4821" for the leader to send to a teammate. */
+function tempPassword() {
+  const n = new Uint32Array(1);
+  crypto.getRandomValues(n);
+  return `lpr${String(n[0] % 10000).padStart(4, '0')}`;
+}
+
 function LeaderReset() {
   const { user } = useAuth();
   const { users } = useTeam();
   const [id, setId] = useState('');
+  const [password, setPassword] = useState(tempPassword);
+  const [confirming, setConfirming] = useState(false);
+  const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState({});
+  const [copied, setCopied] = useState(false);
   const others = users.filter((u) => u.id !== user.id);
-  const reset = async (e) => {
+  const target = others.find((u) => u.id === id);
+  const len = password.length;
+  const lenOk = len >= MIN && len <= MAX;
+
+  // No window.confirm(): browsers can silently block it, and then nothing happens.
+  const ask = (e) => {
     e.preventDefault();
-    const target = others.find((u) => u.id === id);
-    if (!target || !window.confirm(`Reset ${target.name}'s password to the first-login password?`)) return;
+    if (!target || !lenOk) return;
+    setMsg({});
+    setConfirming(true);
+  };
+
+  const reset = async () => {
+    setBusy(true);
     try {
-      await api('/auth/reset', { method: 'POST', body: { id } });
-      setMsg({ ok: `${target.name}'s password was reset. Tell them the first-login password; they will be asked to change it.` });
+      await api('/auth/reset', { method: 'POST', body: { id, password } });
+      setMsg({ done: { name: target.name, id, password } });
+      setCopied(false);
+      setId('');
+      setPassword(tempPassword());
     } catch (err) {
       setMsg({ error: err.message });
+    } finally {
+      setBusy(false);
+      setConfirming(false);
     }
   };
+
+  const copy = async () => {
+    const d = msg.done;
+    try {
+      await navigator.clipboard.writeText(`498R Team login\nID: ${d.id}\nTemporary password: ${d.password}\n${window.location.origin}/login`);
+      setCopied(true);
+    } catch {
+      setCopied(false);
+    }
+  };
+
   return (
     <Card>
       <CardTitle icon={RotateCcw}>Team leader: reset a password</CardTitle>
-      <form className="form" onSubmit={reset}>
+      <form className="form" onSubmit={ask}>
         <label className="field">
           <span>Teammate</span>
-          <select value={id} onChange={(e) => setId(e.target.value)} required>
+          <select
+            value={id}
+            onChange={(e) => {
+              setId(e.target.value);
+              setConfirming(false);
+            }}
+            required
+          >
             <option value="">Choose…</option>
             {others.map((u) => (
               <option key={u.id} value={u.id}>
@@ -109,11 +154,63 @@ function LeaderReset() {
             ))}
           </select>
         </label>
-        {msg.ok && <p className="form-ok">{msg.ok}</p>}
+        <label className="field">
+          <span>Temporary password</span>
+          <div className="input-row">
+            <input
+              type="text"
+              autoComplete="off"
+              spellCheck={false}
+              maxLength={MAX}
+              value={password}
+              onChange={(e) => {
+                setPassword(e.target.value);
+                setConfirming(false);
+              }}
+              required
+            />
+            <button type="button" className="btn btn-soft" onClick={() => setPassword(tempPassword())} aria-label="New random password" title="New random password">
+              <Shuffle size={16} />
+            </button>
+          </div>
+          <small className={lenOk ? 'muted' : 'bad'}>
+            {MIN}–{MAX} characters. Your teammate logs in with this, then sets their own.
+          </small>
+        </label>
+        {confirming && target ? (
+          <div className="reset-confirm">
+            <p>
+              Set <b>{target.name}</b>’s password to <code>{password}</code>? Their old password stops working and they are logged out on every device.
+            </p>
+            <div className="reset-actions">
+              <button type="button" className="btn btn-danger" onClick={reset} disabled={busy}>
+                {busy ? 'Resetting…' : 'Yes, reset'}
+              </button>
+              <button type="button" className="btn btn-soft" onClick={() => setConfirming(false)} disabled={busy}>
+                Cancel
+              </button>
+            </div>
+          </div>
+        ) : (
+          <button className="btn btn-danger" disabled={!id || !lenOk}>
+            Reset password
+          </button>
+        )}
         {msg.error && <p className="form-error">{msg.error}</p>}
-        <button className="btn btn-danger" disabled={!id}>
-          Reset password
-        </button>
+        {msg.done && (
+          <div className="reset-done">
+            <p className="form-ok">
+              <Check size={16} /> Done. {msg.done.name} can log in now:
+            </p>
+            <p>
+              ID <code>{msg.done.id}</code> · password <code>{msg.done.password}</code>
+            </p>
+            <p className="muted small">The old password no longer works. Send this to them; they will be asked to set their own password.</p>
+            <button type="button" className="btn btn-soft" onClick={copy}>
+              <Copy size={16} /> {copied ? 'Copied' : 'Copy login details'}
+            </button>
+          </div>
+        )}
       </form>
     </Card>
   );

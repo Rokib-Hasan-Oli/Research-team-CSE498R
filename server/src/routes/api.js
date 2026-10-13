@@ -107,18 +107,27 @@ export function apiRouter(store) {
     res.json({ user: publicUser({ ...req.user, briefSeen: date }) });
   });
 
-  // Team leader resets a teammate's password back to the default.
+  // Team leader sets a temporary password for a teammate (the app shows it to the leader) and logs out their sessions.
   r.post('/auth/reset', auth, async (req, res) => {
     if (!publicUser(req.user).isLeader) return bad(res, 'Only the team leader can reset passwords', 403);
     const id = String(req.body?.id || '').trim().toLowerCase();
+    if (id === req.user._id) return bad(res, 'Use "Change password" for your own account');
+    const password = req.body?.password === undefined ? DEFAULT_PASSWORD : req.body.password;
+    const err = passwordError(password);
+    if (err) return bad(res, err);
     const target = await store.users.get(id);
     if (!target) return bad(res, 'No member with that ID', 404);
     await store.users.update(id, {
-      passwordHash: await bcrypt.hash(DEFAULT_PASSWORD, 10),
+      passwordHash: await bcrypt.hash(password, 10),
       mustChangePassword: true,
       passwordVersion: (target.passwordVersion || 0) + 1,
     });
-    res.json({ ok: true });
+    // Read it back: the teammate must be able to log in with this password right away.
+    const saved = await store.users.get(id);
+    if (!saved || !(await bcrypt.compare(password, saved.passwordHash))) {
+      return bad(res, 'The new password was not saved. Please try again.', 500);
+    }
+    res.json({ ok: true, user: publicUser(saved) });
   });
 
   // ---------- Team & progress (public read) ----------

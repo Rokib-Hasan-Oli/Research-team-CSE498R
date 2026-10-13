@@ -113,7 +113,7 @@ Open http://localhost:5173, log in, tick a step, and refresh Atlas: the tick is 
 | `Server selection timed out` / `ECONNREFUSED` / `IP ... not whitelisted` | Network Access (Step 4). Your IP changes on mobile data and many Wi-Fi networks: add the new one or use `0.0.0.0/0`. |
 | `querySrv ENOTFOUND` or `ETIMEOUT` | Your network's DNS can't resolve `mongodb+srv` addresses. Try another network (phone hotspot), or set your PC's DNS to `8.8.8.8` / `1.1.1.1`. |
 | Old accounts / names still show | Accounts are only created once. Change names on the Account page, or delete the `users` collection in Atlas and restart to recreate them from `members.js`. |
-| Someone forgot their password | `npm run reset-password -- m2` (from the project folder), or the team leader uses the Account page. |
+| Someone forgot their password | `npm run reset-password -- m2` (from the project folder), or the team leader uses the Account page (it sets a temporary password and shows it to the leader). |
 
 ## Putting the site online
 
